@@ -32,6 +32,9 @@
     <string name="cash_transaction_detail">%1$s · %2$s</string>
     <string name="cash_transaction_income">+%1$s</string>
     <string name="cash_receipt_detail">Foto struk</string>
+    <string name="cash_receipt_reading">Membaca struk…</string>
+    <string name="cash_receipt_total_read">Total struk terbaca · %1$s</string>
+    <string name="cash_receipt_total_not_found">Total struk tidak terbaca. Isi jumlah secara manual.</string>
     <string name="cash_card">Kartu</string>
     <string name="cash_cash">Tunai</string>
     <string name="cash_voice_prompt">Ucapkan catatan transaksi</string>

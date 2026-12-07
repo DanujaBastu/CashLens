@@ -1,5 +1,6 @@
 package com.example.moneymanager;
 
+import android.animation.ValueAnimator;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -7,9 +8,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.text.InputType;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -38,6 +41,10 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static com.example.moneymanager.CashScreen.MATCH;
 import static com.example.moneymanager.CashScreen.WRAP;
@@ -59,6 +66,11 @@ public class FormActivity extends AppCompatActivity {
     private String photoPath;
     private String originalPhoto;
     private File pendingFile;
+    private final ExecutorService receiptExecutor = Executors.newSingleThreadExecutor();
+    private Future<?> receiptTask;
+    private String ocrPhotoPath;
+    private long receiptTotal;
+    private boolean receiptScanFailed;
     private boolean income;
     private boolean card;
     private CashScreen form;
@@ -74,14 +86,15 @@ public class FormActivity extends AppCompatActivity {
     private LinearLayout categoryButton;
     private MaterialButton example;
     private ImageView receiptView;
+    private TextView formReceiptStatus;
+    private TextView detailsReceiptStatus;
     private String page = "form";
 
     private final ActivityResultLauncher<Uri> takePicture =
             registerForActivityResult(new ActivityResultContracts.TakePicture(), ok -> {
                 if (pendingFile == null) return;
                 if (ok) {
-                    replacePhoto(pendingFile.getAbsolutePath());
-                    showPhoto();
+                    attachReceipt(pendingFile);
                 } else {
                     pendingFile.delete();
                 }
@@ -129,6 +142,8 @@ public class FormActivity extends AppCompatActivity {
             date.setTimeInMillis(state.getLong("date"));
             dateDraft.setTimeInMillis(state.getLong("dateDraft"));
             photoPath = state.getString("photo");
+            receiptTotal = state.getLong("receiptTotal");
+            receiptScanFailed = state.getBoolean("receiptScanFailed");
             String pending = state.getString("pending");
             if (pending != null) pendingFile = new File(pending);
             page = state.getString("page", "form");
@@ -142,6 +157,9 @@ public class FormActivity extends AppCompatActivity {
             case "date": showDate(); break;
             case "details": showDetails(); break;
             default: showForm();
+        }
+        if (state != null && photoPath != null && photoPath.equals(state.getString("ocrPhoto"))) {
+            scanReceipt(photoPath);
         }
         if (state == null && existing == null && getIntent().getBooleanExtra(EXTRA_OPEN_RECEIPT, false)) {
             chooseReceiptPhoto();
@@ -163,6 +181,9 @@ public class FormActivity extends AppCompatActivity {
         state.putLong("date", date.getTimeInMillis());
         state.putLong("dateDraft", dateDraft.getTimeInMillis());
         state.putString("photo", photoPath);
+        state.putString("ocrPhoto", ocrPhotoPath);
+        state.putLong("receiptTotal", receiptTotal);
+        state.putBoolean("receiptScanFailed", receiptScanFailed);
         state.putString("page", page);
         state.putBoolean("exampleUsed", example.getVisibility() == View.GONE);
         if (pendingFile != null) state.putString("pending", pendingFile.getAbsolutePath());
@@ -170,6 +191,8 @@ public class FormActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        cancelReceiptScan();
+        receiptExecutor.shutdownNow();
         if (isFinishing()) replacePhoto(originalPhoto);
         db.close();
         super.onDestroy();
@@ -187,6 +210,7 @@ public class FormActivity extends AppCompatActivity {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
 
         form.body.addView(amount.group);
+        formReceiptStatus = addReceiptStatus(form);
         form.space(form.body, 8);
         form.body.addView(title.group);
         form.space(form.body, 14);
@@ -263,6 +287,7 @@ public class FormActivity extends AppCompatActivity {
         dateLabel.setText(visibleDate.format(date.getTime()));
         locationLabel.setText(location.isEmpty() ? "Opsional · pilih atau lewati" : location);
         setContentView(form.root);
+        showReceiptStatus(formReceiptStatus, false);
         form.root.requestFocus();
     }
 
@@ -399,6 +424,7 @@ public class FormActivity extends AppCompatActivity {
         receiptView.setMaxHeight(screen.dp(220));
         receiptView.setContentDescription("Foto struk");
         screen.body.addView(receiptView, screen.size(MATCH, WRAP));
+        detailsReceiptStatus = addReceiptStatus(screen);
         showPhoto();
         LinearLayout actions = screen.column();
         actions.addView(screen.button("Simpan", true, this::save), screen.size(MATCH, WRAP));
@@ -413,6 +439,7 @@ public class FormActivity extends AppCompatActivity {
         }
         screen.footer(actions);
         setContentView(screen.root);
+        showReceiptStatus(detailsReceiptStatus, false);
     }
 
     private interface Choice { void change(boolean second); }
@@ -513,6 +540,7 @@ public class FormActivity extends AppCompatActivity {
     }
 
     private void replacePhoto(String replacement) {
+        if (!Objects.equals(photoPath, replacement)) cancelReceiptScan();
         if (photoPath != null && !photoPath.equals(originalPhoto) && !photoPath.equals(replacement)) {
             new File(photoPath).delete();
         }
@@ -550,6 +578,88 @@ public class FormActivity extends AppCompatActivity {
         }
     }
 
+    private void scanReceipt(String path) {
+        if (income) return;
+        boolean fillAmount = amount.value().isEmpty();
+        cancelReceiptScan();
+        ocrPhotoPath = path;
+        updateReceiptStatus(false);
+        receiptTask = receiptExecutor.submit(() -> {
+            Long total = null;
+            try {
+                total = ReceiptOcr.readTotal(getApplicationContext(), path);
+            } catch (IOException | RuntimeException | LinkageError error) {
+                Log.w("CashLens", "Receipt OCR failed", error);
+            }
+            if (!Thread.currentThread().isInterrupted()) {
+                Long result = total;
+                runOnUiThread(() -> applyReceiptTotal(path, result, fillAmount));
+            }
+        });
+    }
+
+    private void applyReceiptTotal(String path, Long total, boolean fillAmount) {
+        if (isFinishing() || isDestroyed() || !path.equals(ocrPhotoPath)) return;
+        ocrPhotoPath = null;
+        receiptTask = null;
+        receiptTotal = total == null ? 0 : total;
+        receiptScanFailed = total == null;
+        if (total != null && fillAmount && !income && amount.value().isEmpty()) {
+            amount.input.setText(Long.toString(total));
+        }
+        updateReceiptStatus(total != null);
+    }
+
+    private TextView addReceiptStatus(CashScreen screen) {
+        TextView status = screen.text("", 12, screen.muted, true);
+        status.setPadding(0, screen.dp(4), 0, 0);
+        status.setCompoundDrawablePadding(screen.dp(6));
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        status.setVisibility(View.GONE);
+        screen.body.addView(status, screen.size(MATCH, WRAP));
+        return status;
+    }
+
+    private void updateReceiptStatus(boolean animateSuccess) {
+        showReceiptStatus(formReceiptStatus, animateSuccess);
+        showReceiptStatus(detailsReceiptStatus, animateSuccess);
+    }
+
+    private void showReceiptStatus(TextView status, boolean animateSuccess) {
+        if (status == null) return;
+        status.animate().cancel();
+        status.setAlpha(1f);
+        status.setTranslationY(0f);
+        boolean success = receiptTotal > 0;
+        status.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                success ? R.drawable.ic_cash_receipt_check : 0, 0, 0, 0);
+        status.setTextColor(success ? form.green : form.muted);
+        if (ocrPhotoPath != null) {
+            status.setText(R.string.cash_receipt_reading);
+        } else if (success) {
+            status.setText(getString(R.string.cash_receipt_total_read, Transaction.rupiah(receiptTotal)));
+        } else if (receiptScanFailed) {
+            status.setText(R.string.cash_receipt_total_not_found);
+        } else {
+            status.setText("");
+            status.setVisibility(View.GONE);
+            return;
+        }
+        status.setVisibility(View.VISIBLE);
+        if (success && animateSuccess && status.isShown()
+                && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled())) {
+            status.setAlpha(0f);
+            status.setTranslationY(form.dp(4));
+            status.animate().alpha(1f).translationY(0f).setDuration(220).start();
+        }
+    }
+
+    private void cancelReceiptScan() {
+        if (receiptTask != null) receiptTask.cancel(true);
+        receiptTask = null;
+        ocrPhotoPath = null;
+    }
+
     private void copyFromUri(Uri uri) {
         File file = null;
         try (InputStream in = getContentResolver().openInputStream(uri)) {
@@ -565,8 +675,16 @@ public class FormActivity extends AppCompatActivity {
             Toast.makeText(this, "Gagal memuat gambar", Toast.LENGTH_SHORT).show();
             return;
         }
+        attachReceipt(file);
+    }
+
+    private void attachReceipt(File file) {
         replacePhoto(file.getAbsolutePath());
+        receiptTotal = 0;
+        receiptScanFailed = false;
         showPhoto();
+        if (income) updateReceiptStatus(false);
+        else scanReceipt(photoPath);
     }
 
     private void showPhoto() {
