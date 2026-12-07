@@ -11,7 +11,7 @@ import java.util.List;
 
 public class DBHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "money.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
     private static final String TABLE = "transactions";
 
     public DBHelper(Context ctx) {
@@ -30,6 +30,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 + "title TEXT NOT NULL DEFAULT '',"
                 + "store TEXT NOT NULL DEFAULT '',"
                 + "location TEXT NOT NULL DEFAULT '',"
+                + "latitude REAL,"
+                + "longitude REAL,"
                 + "notes TEXT,"
                 + "photo TEXT)");
     }
@@ -45,6 +47,10 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN store TEXT NOT NULL DEFAULT ''");
             db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN location TEXT NOT NULL DEFAULT ''");
         }
+        if (oldV < 4) {
+            db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN latitude REAL");
+            db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN longitude REAL");
+        }
     }
 
     private ContentValues toValues(Transaction t) {
@@ -57,6 +63,13 @@ public class DBHelper extends SQLiteOpenHelper {
         v.put("title", t.title);
         v.put("store", t.store);
         v.put("location", t.location);
+        if (TransactionLocation.valid(t.latitude, t.longitude)) {
+            v.put("latitude", t.latitude);
+            v.put("longitude", t.longitude);
+        } else {
+            v.putNull("latitude");
+            v.putNull("longitude");
+        }
         v.put("notes", t.notes);
         v.put("photo", t.photoPath);
         return v;
@@ -73,6 +86,16 @@ public class DBHelper extends SQLiteOpenHelper {
         t.title = c.getString(c.getColumnIndexOrThrow("title"));
         t.store = c.getString(c.getColumnIndexOrThrow("store"));
         t.location = c.getString(c.getColumnIndexOrThrow("location"));
+        int latitude = c.getColumnIndexOrThrow("latitude");
+        int longitude = c.getColumnIndexOrThrow("longitude");
+        if (!c.isNull(latitude) && !c.isNull(longitude)) {
+            double lat = c.getDouble(latitude);
+            double lon = c.getDouble(longitude);
+            if (TransactionLocation.valid(lat, lon)) {
+                t.latitude = lat;
+                t.longitude = lon;
+            }
+        }
         t.notes = c.getString(c.getColumnIndexOrThrow("notes"));
         t.photoPath = c.getString(c.getColumnIndexOrThrow("photo"));
         if (t.notes == null) t.notes = "";
@@ -90,6 +113,19 @@ public class DBHelper extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().query(TABLE, null, null, null,
                 null, null, "date DESC, id DESC")) {
             while (c.moveToNext()) list.add(fromCursor(c));
+        }
+        return list;
+    }
+
+    List<Transaction> getMappedExpenses(String month) {
+        List<Transaction> list = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().query(TABLE, null,
+                "income=0 AND latitude IS NOT NULL AND longitude IS NOT NULL AND date LIKE ?",
+                new String[]{month + "-%"}, null, null, "date DESC, id DESC")) {
+            while (c.moveToNext()) {
+                Transaction transaction = fromCursor(c);
+                if (transaction.latitude != null) list.add(transaction);
+            }
         }
         return list;
     }

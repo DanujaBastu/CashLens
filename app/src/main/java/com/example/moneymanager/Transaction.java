@@ -28,6 +28,8 @@ public class Transaction {
     public String title;
     public String store;
     public String location;
+    public Double latitude;
+    public Double longitude;
     public String photoPath; // nullable
 
     public static String rupiah(Number value) {

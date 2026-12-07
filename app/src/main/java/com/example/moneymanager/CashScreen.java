@@ -4,6 +4,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -19,6 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.ViewCompat;
 
 import com.google.android.material.button.MaterialButton;
@@ -35,44 +37,54 @@ final class CashScreen {
 
     final AppCompatActivity context;
     final LinearLayout root;
+    final LinearLayout header;
     final LinearLayout body;
+    final ScrollView scroll;
     final int green;
     final int ink;
     final int muted;
     final int surface;
     final int outline;
     final int mint;
+    private final boolean phaseFlow;
 
     CashScreen(AppCompatActivity context, String title, Runnable back) {
+        this(context, title, back, false);
+    }
+
+    CashScreen(AppCompatActivity context, String title, Runnable back, boolean phaseFlow) {
         this.context = context;
-        green = context.getColor(R.color.cash_green);
-        ink = context.getColor(R.color.cash_text);
-        muted = context.getColor(R.color.cash_secondary);
-        surface = context.getColor(R.color.cash_surface);
-        outline = context.getColor(R.color.cash_outline);
-        mint = context.getColor(R.color.cash_mint);
+        this.phaseFlow = phaseFlow;
+        green = context.getColor(phaseFlow ? R.color.cash_flow_forest : R.color.cash_green);
+        ink = context.getColor(phaseFlow ? R.color.cash_flow_ink : R.color.cash_text);
+        muted = context.getColor(phaseFlow ? R.color.cash_flow_muted : R.color.cash_secondary);
+        surface = context.getColor(phaseFlow ? android.R.color.white : R.color.cash_surface);
+        outline = context.getColor(phaseFlow ? R.color.cash_flow_divider : R.color.cash_outline);
+        mint = context.getColor(phaseFlow ? R.color.cash_flow_mint : R.color.cash_mint);
         root = column();
-        root.setBackgroundColor(context.getColor(R.color.cash_background));
+        root.setBackgroundColor(context.getColor(phaseFlow ? R.color.cash_flow_canvas : R.color.cash_background));
         root.setFocusableInTouchMode(true);
 
-        LinearLayout header = horizontal();
-        header.setMinimumHeight(dp(64));
-        header.setPadding(dp(8), 0, dp(16), 0);
-        header.setBackground(shape(surface, 8, outline));
-        ImageButton arrow = new ImageButton(context);
-        arrow.setImageResource(R.drawable.ic_back);
-        arrow.setImageTintList(ColorStateList.valueOf(green));
-        arrow.setBackground(clickable(surface, 24, 0));
-        arrow.setContentDescription("Kembali");
-        arrow.setOnClickListener(view -> back.run());
-        header.addView(arrow, size(48, 48));
-        TextView heading = text(title, 20, ink, true);
-        ViewCompat.setAccessibilityHeading(heading, true);
-        heading.setPadding(dp(8), 0, 0, 0);
-        header.addView(heading, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        root.addView(header, size(MATCH, WRAP));
+        header = horizontal();
+        if (title != null) {
+            header.setMinimumHeight(dp(64));
+            header.setPadding(dp(8), 0, dp(phaseFlow ? 8 : 16), 0);
+            header.setBackground(shape(surface, 8, outline));
+            ImageButton arrow = new ImageButton(context);
+            arrow.setImageResource(phaseFlow ? R.drawable.cash_flow_back : R.drawable.ic_back);
+            arrow.setImageTintList(ColorStateList.valueOf(green));
+            arrow.setBackground(clickable(surface, 24, 0));
+            arrow.setContentDescription(context.getString(R.string.cash_flow_back));
+            arrow.setOnClickListener(view -> back.run());
+            header.addView(arrow, size(48, 48));
+            TextView heading = phaseFlow ? heading(title, 20) : text(title, 20, ink, true);
+            ViewCompat.setAccessibilityHeading(heading, true);
+            heading.setPadding(dp(8), 0, 0, 0);
+            header.addView(heading, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            root.addView(header, size(MATCH, WRAP));
+        }
 
-        ScrollView scroll = new ScrollView(context);
+        scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         body = column();
         body.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -109,6 +121,12 @@ final class CashScreen {
         return view;
     }
 
+    TextView heading(String value, float size) {
+        TextView view = text(value, size, ink, true);
+        view.setTypeface(ResourcesCompat.getFont(context, R.font.cash_manrope_bold));
+        return view;
+    }
+
     void space(LinearLayout target, int height) {
         target.addView(new View(context), size(MATCH, height));
     }
@@ -140,8 +158,12 @@ final class CashScreen {
     }
 
     void footer(View action) {
+        footer(action, 22);
+    }
+
+    void footer(View action, int bottomMargin) {
         LinearLayout.LayoutParams params = size(MATCH, WRAP);
-        params.setMargins(dp(16), dp(8), dp(16), dp(22));
+        params.setMargins(dp(16), dp(8), dp(16), dp(bottomMargin));
         root.addView(action, params);
     }
 
@@ -256,7 +278,15 @@ final class CashScreen {
         }
 
         void error(String message) {
-            input.setBackground(shape(surface, 8, message == null ? FIELD_OUTLINE : ERROR));
+            if (phaseFlow && message == null) {
+                StateListDrawable background = new StateListDrawable();
+                int focus = context.getColor(R.color.cash_flow_focus);
+                background.addState(new int[]{android.R.attr.state_focused}, shape(surface, 8, focus));
+                background.addState(new int[0], shape(surface, 8, context.getColor(R.color.cash_flow_line)));
+                input.setBackground(background);
+            } else {
+                input.setBackground(shape(surface, 8, message == null ? FIELD_OUTLINE : ERROR));
+            }
             label.setTextColor(message == null ? muted : ERROR);
             hint.setTextColor(message == null ? muted : ERROR);
             hint.setText(message == null ? help : message);

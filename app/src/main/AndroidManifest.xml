@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -9,7 +14,7 @@
         android:theme="@style/Theme.MoneyManager">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".OnboardingActivity"
             android:exported="true"
             android:theme="@style/Theme.MoneyManager.Starting">
             <intent-filter>
@@ -19,6 +24,17 @@
         </activity>
 
         <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CashLens.Home" />
+
+        <activity
+            android:name=".BudgetActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CashLens.Home"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".FormActivity"
             android:exported="false"
             android:theme="@style/Theme.CashLens.Home"
@@ -26,6 +42,12 @@
 
         <activity android:name=".AnalysisActivity" android:exported="false"
             android:theme="@style/Theme.CashLens.Home" />
+
+        <activity android:name=".SpendingMapActivity" android:exported="false"
+            android:theme="@style/Theme.CashLens.Home" />
+
+        <activity android:name=".LocationPickerActivity" android:exported="false"
+            android:theme="@style/Theme.CashLens.Home" android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

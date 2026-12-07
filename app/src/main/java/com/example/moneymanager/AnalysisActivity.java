@@ -52,6 +52,7 @@ public class AnalysisActivity extends AppCompatActivity {
         preferences = getSharedPreferences("cash_lens", MODE_PRIVATE);
         if (saved != null) {
             page = saved.getString("page", "insight");
+            if (page.equals("budgetEdit")) page = "budget";
             editingCategory = saved.getString("category");
             limitDraft = saved.getString("draft");
             reportMonth.setTimeInMillis(saved.getLong("reportMonth"));
@@ -113,7 +114,6 @@ public class AnalysisActivity extends AppCompatActivity {
 
     private void back() {
         switch (page) {
-            case "budgetEdit":
             case "categories": show("budget"); break;
             case "categoryEdit": show("categories"); break;
             case "monthly": show(expense.signum() == 0 ? "insight" : "breakdown"); break;
@@ -124,14 +124,13 @@ public class AnalysisActivity extends AppCompatActivity {
     }
 
     private void render() {
-        if (activeLimit != null && (page.equals("budgetEdit") || page.equals("categoryEdit")) && limitDraft == null) {
+        if (activeLimit != null && page.equals("categoryEdit") && limitDraft == null) {
             limitDraft = activeLimit.value();
         }
         activeLimit = null;
         CashScreen screen;
         switch (page) {
             case "budget": screen = budget(); break;
-            case "budgetEdit": screen = limitEditor(null); break;
             case "categories": screen = categories(); break;
             case "categoryEdit": screen = limitEditor(editingCategory); break;
             case "breakdown": screen = breakdown(); break;
@@ -189,7 +188,7 @@ public class AnalysisActivity extends AppCompatActivity {
         addBudgetCard(screen);
         screen.space(screen.body, 32);
         addRow(screen, "Ubah anggaran", "Batas pengeluaran bulanan", R.drawable.ic_cash_edit,
-                () -> show("budgetEdit"));
+                () -> startActivity(BudgetActivity.intent(this, monthKey, false)));
         addRow(screen, "Anggaran kategori", "Opsional untuk tiap kategori", R.drawable.ic_cash_categories,
                 () -> show("categories"));
         addRow(screen, "Lihat Insight", "Tren dan pengeluaran terbesar", R.drawable.ic_cash_insight,
@@ -202,6 +201,11 @@ public class AnalysisActivity extends AppCompatActivity {
         screen.navigation(R.id.navInsight, item -> {
             int id = item.getItemId();
             if (id == R.id.navInsight) return true;
+            if (id == R.id.navMap) {
+                startActivity(new Intent(this, SpendingMapActivity.class));
+                finish();
+                return true;
+            }
             if (id == R.id.navHome || id == R.id.navHistory) {
                 Intent intent = new Intent(this, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -435,25 +439,22 @@ public class AnalysisActivity extends AppCompatActivity {
     }
 
     private CashScreen limitEditor(String category) {
-        boolean monthly = category == null;
-        CashScreen screen = new CashScreen(this, monthly ? "Atur anggaran" : "Batas kategori", this::back);
-        String key = monthly ? MainActivity.budgetKey(monthKey) : categoryKey(category);
-        long current = monthly ? MainActivity.monthlyBudget(preferences, monthKey) : preferences.getLong(key, 0);
+        CashScreen screen = new CashScreen(this, "Batas kategori", this::back);
+        String key = categoryKey(category);
+        long current = preferences.getLong(key, 0);
         screen.space(screen.body, 20);
-        screen.body.addView(screen.text(monthly ? "Anggaran bulan ini" : category, 26, screen.ink, true));
+        screen.body.addView(screen.text(category, 26, screen.ink, true));
         screen.space(screen.body, 36);
-        activeLimit = screen.currency(monthly ? "Batas bulanan" : "Batas kategori",
-                "Masukkan batas positif dalam rupiah");
+        activeLimit = screen.currency("Batas kategori", "Masukkan batas positif dalam rupiah");
         if (limitDraft == null) activeLimit.amount(current);
         else activeLimit.input.setText(limitDraft);
         screen.body.addView(activeLimit.group);
         screen.space(screen.body, 32);
-        screen.body.addView(screen.text(monthly ? "Masukkan jumlah positif. Perubahan berlaku untuk periode "
-                + "yang ditampilkan." : "Batas kategori menambah konteks pengeluaran pada bulan ini.",
+        screen.body.addView(screen.text("Batas kategori menambah konteks pengeluaran pada bulan ini.",
                 16, screen.ink, false));
 
         LinearLayout actions = screen.column();
-        actions.addView(screen.button(monthly ? "Simpan anggaran" : "Simpan batas", true, () -> {
+        actions.addView(screen.button("Simpan batas", true, () -> {
             try {
                 long value = Long.parseLong(CashScreen.digits(activeLimit.value()));
                 if (value <= 0) {
@@ -461,15 +462,13 @@ public class AnalysisActivity extends AppCompatActivity {
                     return;
                 }
                 preferences.edit().putLong(key, value).apply();
-                Toast.makeText(this, monthly ? "Anggaran tersimpan" : "Batas tersimpan", Toast.LENGTH_SHORT).show();
-                show(monthly ? "budget" : "categories");
+                Toast.makeText(this, "Batas tersimpan", Toast.LENGTH_SHORT).show();
+                show("categories");
             } catch (NumberFormatException e) {
                 activeLimit.error("Masukkan batas positif yang valid");
             }
         }), screen.size(MATCH, WRAP));
-        if (!monthly) {
-            actions.addView(screen.button("Batalkan", false, this::back), screen.size(MATCH, WRAP));
-        }
+        actions.addView(screen.button("Batalkan", false, this::back), screen.size(MATCH, WRAP));
         screen.footer(actions);
         return screen;
     }

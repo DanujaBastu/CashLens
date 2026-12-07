@@ -65,7 +65,7 @@ public class FormActivity extends AppCompatActivity {
     private long id;
     private String category = "";
     private String originalCategory = "";
-    private String location = "";
+    private TransactionLocation location = new TransactionLocation("", null, null);
     private String photoPath;
     private String originalPhoto;
     private File pendingFile;
@@ -86,6 +86,7 @@ public class FormActivity extends AppCompatActivity {
     private TextView categoryHelp;
     private TextView dateLabel;
     private TextView locationLabel;
+    private TextView detailsLocationLabel;
     private LinearLayout categoryButton;
     private MaterialButton example;
     private ImageView receiptView;
@@ -109,6 +110,14 @@ public class FormActivity extends AppCompatActivity {
                 if (uri != null) copyFromUri(uri);
             });
 
+    private final ActivityResultLauncher<Intent> pickLocation =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    location = TransactionLocation.from(result.getData().getExtras());
+                    updateLocationLabels();
+                }
+            });
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -126,7 +135,7 @@ public class FormActivity extends AppCompatActivity {
             }
             originalCategory = existing.category;
             category = Transaction.displayCategory(originalCategory);
-            location = existing.location;
+            location = new TransactionLocation(existing.location, existing.latitude, existing.longitude);
             photoPath = existing.photoPath;
             originalPhoto = photoPath;
             income = existing.income;
@@ -139,7 +148,7 @@ public class FormActivity extends AppCompatActivity {
             store.input.setText(state.getString("store", ""));
             notes.input.setText(state.getString("notes", ""));
             category = state.getString("category", "");
-            location = state.getString("location", "");
+            location = TransactionLocation.from(state);
             income = state.getBoolean("income");
             card = state.getBoolean("card");
             date.setTimeInMillis(state.getLong("date"));
@@ -178,7 +187,7 @@ public class FormActivity extends AppCompatActivity {
         state.putString("store", store.value());
         state.putString("notes", notes.value());
         state.putString("category", category);
-        state.putString("location", location);
+        state.putAll(location.toBundle());
         state.putBoolean("income", income);
         state.putBoolean("card", card);
         state.putLong("date", date.getTimeInMillis());
@@ -293,7 +302,7 @@ public class FormActivity extends AppCompatActivity {
         amountLabel.setText(income ? "Jumlah pemasukan" : "Jumlah pengeluaran");
         ((TextView) categoryButton.getChildAt(1)).setText(category.isEmpty() ? "Pilih kategori" : category);
         dateLabel.setText(visibleDate.format(date.getTime()));
-        locationLabel.setText(location.isEmpty() ? "Opsional · pilih atau lewati" : location);
+        updateLocationLabels();
         setContentView(form.root);
         showReceiptStatus(formReceiptStatus, false);
         form.root.requestFocus();
@@ -383,20 +392,14 @@ public class FormActivity extends AppCompatActivity {
     }
 
     private void editLocation() {
-        CashScreen.Field input = form.field("Lokasi transaksi", "Nama tempat atau alamat", "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
-        input.input.setText(location);
-        LinearLayout container = form.column();
-        container.setPadding(form.dp(24), form.dp(8), form.dp(24), 0);
-        container.addView(input.group);
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Lokasi transaksi")
-                .setView(container)
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Gunakan lokasi", (dialog, which) -> {
-                    location = input.value();
-                    locationLabel.setText(location.isEmpty() ? "Opsional · pilih atau lewati" : location);
-                }).show();
+        pickLocation.launch(new Intent(this, LocationPickerActivity.class).putExtras(location.toBundle()));
+    }
+
+    private void updateLocationLabels() {
+        String label = !location.label.isEmpty() ? location.label : getString(
+                location.hasPin() ? R.string.cash_map_pin_selected : R.string.cash_map_location_optional);
+        locationLabel.setText(label);
+        if (detailsLocationLabel != null) detailsLocationLabel.setText(label);
     }
 
     private void fillExample() {
@@ -434,6 +437,11 @@ public class FormActivity extends AppCompatActivity {
         screen.body.addView(receiptView, screen.size(MATCH, WRAP));
         detailsReceiptStatus = addReceiptStatus(screen);
         showPhoto();
+        screen.space(screen.body, 12);
+        LinearLayout locationRow = screen.row("Lokasi transaksi", "", R.drawable.ic_cash_map, this::editLocation);
+        detailsLocationLabel = (TextView) ((LinearLayout) locationRow.getChildAt(1)).getChildAt(1);
+        screen.body.addView(locationRow, screen.size(MATCH, WRAP));
+        updateLocationLabels();
         LinearLayout actions = screen.column();
         actions.addView(screen.button("Simpan", true, this::save), screen.size(MATCH, WRAP));
         if (id != -1) {
@@ -523,7 +531,9 @@ public class FormActivity extends AppCompatActivity {
         t.title = title.value();
         t.store = store.value();
         t.notes = notes.value();
-        t.location = location;
+        t.location = location.label;
+        t.latitude = location.latitude;
+        t.longitude = location.longitude;
         t.photoPath = photoPath;
 
         boolean isNew = id == -1;

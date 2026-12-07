@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cash_flow_canvas">#F7F8F4</color>
+    <color name="cash_flow_forest">#164E3B</color>
+    <color name="cash_flow_ink">#172B24</color>
+    <color name="cash_flow_muted">#4D6257</color>
+    <color name="cash_flow_divider">#DCE5DD</color>
+    <color name="cash_flow_mint">#DDEEE2</color>
+    <color name="cash_flow_line">#74877A</color>
+    <color name="cash_flow_focus">#1C6079</color>
+
+    <string name="cash_flow_back">Kembali</string>
+    <string name="cash_flow_welcome_title">Lebih paham ke mana uangmu pergi.</string>
+    <string name="cash_flow_welcome_intro">Catat pengeluaran melalui struk, suara, atau input manual dalam satu aplikasi.</string>
+    <string name="cash_flow_start">Mulai sekarang</string>
+    <string name="cash_flow_skip">Lewati</string>
+    <string name="cash_flow_get_to_know">Kenali CashLens</string>
+    <string name="cash_flow_receipt_title">Pindai struk,\ntanpa mengetik.</string>
+    <string name="cash_flow_receipt_intro">Ambil foto struk atau pilih dari galeri. CashLens membantu membaca totalnya. Periksa hasilnya sebelum menyimpan.</string>
+    <string name="cash_flow_voice_title">Cukup ucapkan\npengeluaranmu.</string>
+    <string name="cash_flow_voice_intro">Sebutkan pengeluaranmu untuk mengisi detail lebih cepat. Periksa dan ubah hasil pengenalan sebelum menyimpan.</string>
+    <string name="cash_flow_location_title">Ingat di mana\nuangmu dihabiskan.</string>
+    <string name="cash_flow_location_intro">Tambahkan lokasi untuk mencatat tempat transaksi. Kamu tetap bisa mencatat pengeluaran tanpa lokasi.</string>
+    <string name="cash_flow_step">%1$d dari 3</string>
+    <string name="cash_flow_next">Lanjut</string>
+    <string name="cash_flow_budget">Atur anggaran</string>
+    <string name="cash_flow_budget_setup_heading">Anggaran bulanan</string>
+    <string name="cash_flow_budget_setup_intro">Tentukan batas untuk melihat sisa anggaran dan memantau pemakaiannya. Kamu bisa mengubahnya nanti di Insight.</string>
+    <string name="cash_flow_budget_setup_label">Batas per bulan</string>
+    <string name="cash_flow_budget_optional">Opsional · isi nominal dalam rupiah</string>
+    <string name="cash_flow_budget_presets">Pilih nominal</string>
+    <string name="cash_flow_budget_custom">Nominal lain</string>
+    <string name="cash_flow_budget_skip">Lewati untuk sekarang</string>
+    <string name="cash_flow_budget_edit_heading">Anggaran bulan ini</string>
+    <string name="cash_flow_budget_edit_label">Batas bulanan</string>
+    <string name="cash_flow_budget_edit_hint">Masukkan batas positif dalam rupiah</string>
+    <string name="cash_flow_budget_edit_intro">Masukkan jumlah positif. Perubahan berlaku untuk periode yang ditampilkan.</string>
+    <string name="cash_flow_budget_save">Simpan anggaran</string>
+    <string name="cash_flow_budget_invalid">Masukkan jumlah lebih dari Rp0</string>
+    <string name="cash_flow_budget_saved">Anggaran tersimpan</string>
+    <string name="cash_flow_budget_actions">Opsi anggaran</string>
+</resources>

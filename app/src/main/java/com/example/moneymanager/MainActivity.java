@@ -5,26 +5,20 @@ import android.animation.PropertyValuesHolder;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
-import android.text.InputType;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.moneymanager.databinding.ActivityMainBinding;
 import com.example.moneymanager.databinding.ItemCashCategoryBinding;
 import com.example.moneymanager.databinding.ItemTransactionBinding;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.math.BigInteger;
@@ -81,23 +75,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null) {
-            getSplashScreen().setOnExitAnimationListener(splash -> splash.animate()
-                    .alpha(0f)
-                    .setDuration(240)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .withEndAction(splash::remove)
-                    .start());
-        }
-        setTheme(R.style.Theme_CashLens_Home);
         super.onCreate(savedInstanceState);
         b = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && savedInstanceState == null) {
-            b.getRoot().setAlpha(0f);
-            b.getRoot().animate().alpha(1f).setDuration(240).start();
-        }
 
         db = new DBHelper(this);
         preferences = getSharedPreferences("cash_lens", MODE_PRIVATE);
@@ -117,6 +97,10 @@ public class MainActivity extends AppCompatActivity {
             int id = item.getItemId();
             if (id == R.id.navInsight) {
                 startActivity(new Intent(this, AnalysisActivity.class));
+                return false;
+            }
+            if (id == R.id.navMap) {
+                startActivity(new Intent(this, SpendingMapActivity.class));
                 return false;
             }
             showHistory(id == R.id.navHistory);
@@ -270,49 +254,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void editBudget() {
-        String month = currentMonthKey();
-        long budget = monthlyBudget(preferences, month);
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setHint(R.string.cash_budget_hint);
-        if (budget > 0) {
-            input.setText(String.valueOf(budget));
-            input.setSelection(input.length());
-        }
-
-        FrameLayout content = new FrameLayout(this);
-        int inset = Math.round(24 * getResources().getDisplayMetrics().density);
-        content.setPadding(inset, 0, inset, 0);
-        content.addView(input, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.cash_settings)
-                .setView(content)
-                .setNegativeButton(R.string.cash_cancel, null)
-                .setPositiveButton(R.string.cash_save, null);
-        if (budget > 0) {
-            builder.setNeutralButton(R.string.cash_clear, (dialog, which) -> {
-                preferences.edit().putLong(budgetKey(month), 0).apply();
-                renderBudget();
-            });
-        }
-        AlertDialog dialog = builder.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            try {
-                long updated = Long.parseLong(input.getText().toString());
-                if (updated <= 0) {
-                    input.setError(getString(R.string.cash_budget_error));
-                    return;
-                }
-                preferences.edit().putLong(budgetKey(month), updated).apply();
-                renderBudget();
-                dialog.dismiss();
-            } catch (NumberFormatException e) {
-                input.setError(getString(R.string.cash_budget_error));
-            }
-        });
+        startActivity(BudgetActivity.intent(this, currentMonthKey(), false));
     }
 
     static String budgetKey(String month) {
@@ -323,7 +265,7 @@ public class MainActivity extends AppCompatActivity {
         return preferences.getLong(budgetKey(month), preferences.getLong(BUDGET_KEY, 0));
     }
 
-    private String currentMonthKey() {
+    static String currentMonthKey() {
         return new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
     }
 

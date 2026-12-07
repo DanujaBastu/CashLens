@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cash_map_title">Peta pengeluaran</string>
+    <string name="cash_map_picker_title">Pilih lokasi</string>
+    <string name="cash_map_picker_heading">Periksa lokasi pembelian</string>
+    <string name="cash_map_picker_help">Ketuk peta untuk meletakkan atau memindahkan pin.</string>
+    <string name="cash_map_place_name">Nama lokasi (opsional)</string>
+    <string name="cash_map_place_hint">Contoh: Warung Pak Ali</string>
+    <string name="cash_map_location_optional">Tambahkan lokasi (opsional)</string>
+    <string name="cash_map_pin_selected">Pin sudah dipilih</string>
+    <string name="cash_map_save_pin">Gunakan lokasi ini</string>
+    <string name="cash_map_save_name">Simpan nama lokasi</string>
+    <string name="cash_map_clear_location">Hapus lokasi</string>
+    <string name="cash_map_skip">Lewati</string>
+    <string name="cash_map_current_location">Gunakan lokasi saat ini</string>
+    <string name="cash_map_my_location">Lokasi saya</string>
+    <string name="cash_map_locating">Mencari lokasi…</string>
+    <string name="cash_map_location_denied">Izin lokasi belum diberikan.</string>
+    <string name="cash_map_location_unavailable">Lokasi perangkat tidak ditemukan. Periksa pengaturan lokasi dan coba lagi.</string>
+    <string name="cash_map_loading">Memuat peta…</string>
+    <string name="cash_map_load_failure">Peta tidak dapat dimuat</string>
+    <string name="cash_map_retry">Coba lagi</string>
+    <string name="cash_map_view_history">Lihat riwayat</string>
+    <string name="cash_map_osm_attribution">© OpenStreetMap contributors</string>
+    <string name="cash_map_filter">Filter</string>
+    <string name="cash_map_apply">Terapkan</string>
+    <string name="cash_map_cancel">Batal</string>
+    <string name="cash_map_month">Bulan</string>
+    <string name="cash_map_category">Kategori</string>
+    <string name="cash_map_previous_month">Bulan sebelumnya</string>
+    <string name="cash_map_next_month">Bulan berikutnya</string>
+    <string name="cash_map_all_categories">Semua kategori</string>
+    <string name="cash_map_filter_value">%1$s · %2$s</string>
+    <string name="cash_map_area">Ringkasan area</string>
+    <plurals name="cash_map_area_count">
+        <item quantity="one">%1$d transaksi di area ini</item>
+        <item quantity="other">%1$d transaksi di area ini</item>
+    </plurals>
+    <string name="cash_map_transaction_locations">Lokasi transaksi</string>
+    <string name="cash_map_empty_title">Belum ada pengeluaran di peta</string>
+    <string name="cash_map_empty_body">Tambahkan pin dari detail transaksi atau pilih bulan dan kategori lain.</string>
+    <string name="cash_map_tap_pin">Ketuk pin untuk melihat pengeluaran di lokasi tersebut.</string>
+    <string name="cash_map_unnamed_place">Lokasi tanpa nama</string>
+    <string name="cash_map_transaction">Pengeluaran</string>
+    <string name="cash_map_date_amount">%1$s · %2$s</string>
+    <plurals name="cash_map_location_count">
+        <item quantity="one">%1$d transaksi · %2$s</item>
+        <item quantity="other">%1$d transaksi · %2$s</item>
+    </plurals>
+    <string name="cash_map_pin_list_item">%1$s\n%2$s</string>
+    <string name="cash_map_pick_transaction_location">Pilih lokasi transaksi</string>
+    <string name="cash_map_osm_url" translatable="false">https://tile.openstreetmap.org/{z}/{x}/{y}.png</string>
+</resources>
