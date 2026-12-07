@@ -10,7 +10,7 @@ android {
         applicationId "com.example.moneymanager"
         minSdk 24
         targetSdk 34
-        versionCode 1
+        versionCode 1   
         versionName "1.0"
     }
 

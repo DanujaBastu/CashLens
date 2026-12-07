@@ -37,6 +37,6 @@
     <string name="cash_receipt_total_not_found">Total struk tidak terbaca. Isi jumlah secara manual.</string>
     <string name="cash_card">Kartu</string>
     <string name="cash_cash">Tunai</string>
-    <string name="cash_voice_prompt">Ucapkan catatan transaksi</string>
+    <string name="cash_voice_prompt">Ucapkan pengeluaran dan nominalnya</string>
     <string name="cash_voice_unavailable">Pengenalan suara tidak tersedia di perangkat ini.</string>
 </resources>

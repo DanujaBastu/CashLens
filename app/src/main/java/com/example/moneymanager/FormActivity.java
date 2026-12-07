@@ -53,6 +53,9 @@ public class FormActivity extends AppCompatActivity {
     static final String EXTRA_INCOME = "income";
     static final String EXTRA_NOTES = "notes";
     static final String EXTRA_OPEN_RECEIPT = "open_receipt";
+    static final String EXTRA_AMOUNT = "amount";
+    static final String EXTRA_TITLE = "title";
+    static final String EXTRA_CATEGORY = "category";
 
     private final Calendar date = Calendar.getInstance();
     private final Calendar dateDraft = Calendar.getInstance();
@@ -259,7 +262,12 @@ public class FormActivity extends AppCompatActivity {
             store.input.setText(existing.store);
             notes.input.setText(existing.notes);
         } else {
-            notes.input.setText(getIntent().getStringExtra(EXTRA_NOTES));
+            Intent input = getIntent();
+            if (input.hasExtra(EXTRA_AMOUNT)) amount.amount(input.getLongExtra(EXTRA_AMOUNT, 0));
+            title.input.setText(input.getStringExtra(EXTRA_TITLE));
+            String suggestedCategory = input.getStringExtra(EXTRA_CATEGORY);
+            if (suggestedCategory != null) category = suggestedCategory;
+            notes.input.setText(input.getStringExtra(EXTRA_NOTES));
         }
     }
 

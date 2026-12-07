@@ -67,9 +67,15 @@ public class MainActivity extends AppCompatActivity {
 
                 ArrayList<String> matches = result.getData()
                         .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                if (matches != null && !matches.isEmpty()) {
+                if (matches == null) return;
+                for (String transcript : matches) {
+                    if (transcript == null || transcript.trim().isEmpty()) continue;
+                    VoiceExpense expense = VoiceExpense.parse(transcript);
                     addTransaction.launch(new Intent(this, FormActivity.class)
-                            .putExtra(FormActivity.EXTRA_NOTES, matches.get(0)));
+                            .putExtra(FormActivity.EXTRA_AMOUNT, expense.amount)
+                            .putExtra(FormActivity.EXTRA_TITLE, expense.title)
+                            .putExtra(FormActivity.EXTRA_CATEGORY, expense.category));
+                    break;
                 }
             });
 
