@@ -32,6 +32,13 @@
     <string name="cash_transaction_detail">%1$s · %2$s</string>
     <string name="cash_transaction_income">+%1$s</string>
     <string name="cash_receipt_detail">Foto struk</string>
+    <string name="cash_receipt_picker_title">Pindai struk</string>
+    <string name="cash_receipt_picker_subtitle">Pilih sumber foto struk agar total pengeluaran dapat dibaca otomatis.</string>
+    <string name="cash_receipt_camera_title">Ambil foto</string>
+    <string name="cash_receipt_camera_subtitle">Potret struk langsung dari kamera</string>
+    <string name="cash_receipt_gallery_title">Pilih dari galeri</string>
+    <string name="cash_receipt_gallery_subtitle">Gunakan foto struk yang sudah tersimpan</string>
+    <string name="cash_receipt_picker_tip">Pastikan angka total pada struk terlihat jelas dan tidak buram.</string>
     <string name="cash_receipt_reading">Membaca struk…</string>
     <string name="cash_receipt_total_read">Total struk terbaca · %1$s</string>
     <string name="cash_receipt_total_not_found">Total struk tidak terbaca. Isi jumlah secara manual.</string>

@@ -24,10 +24,13 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.FileProvider;
 import androidx.exifinterface.media.ExifInterface;
 
+import com.example.moneymanager.databinding.DialogReceiptSourceBinding;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -92,6 +95,7 @@ public class FormActivity extends AppCompatActivity {
     private ImageView receiptView;
     private TextView formReceiptStatus;
     private TextView detailsReceiptStatus;
+    private AlertDialog receiptDialog;
     private String page = "form";
 
     private final ActivityResultLauncher<Uri> takePicture =
@@ -203,6 +207,8 @@ public class FormActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (receiptDialog != null && receiptDialog.isShowing()) receiptDialog.dismiss();
+        receiptDialog = null;
         cancelReceiptScan();
         receiptExecutor.shutdownNow();
         if (isFinishing()) replacePhoto(originalPhoto);
@@ -483,11 +489,26 @@ public class FormActivity extends AppCompatActivity {
     }
 
     private void chooseReceiptPhoto() {
-        new MaterialAlertDialogBuilder(this).setTitle("Foto struk")
-                .setItems(new String[]{"Kamera", "Galeri"}, (dialog, which) -> {
-                    if (which == 0) openCamera();
-                    else pickImage.launch("image/*");
-                }).show();
+        if (receiptDialog != null && receiptDialog.isShowing()) return;
+        DialogReceiptSourceBinding dialogView = DialogReceiptSourceBinding.inflate(getLayoutInflater());
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setBackground(AppCompatResources.getDrawable(this, R.drawable.cash_dialog_background))
+                .setView(dialogView.getRoot())
+                .create();
+        dialogView.optionCamera.setOnClickListener(v -> {
+            dialog.dismiss();
+            openCamera();
+        });
+        dialogView.optionGallery.setOnClickListener(v -> {
+            dialog.dismiss();
+            pickImage.launch("image/*");
+        });
+        dialogView.btnCancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnDismissListener(d -> {
+            if (receiptDialog == dialog) receiptDialog = null;
+        });
+        receiptDialog = dialog;
+        dialog.show();
     }
 
     private void setCategoryError(boolean invalid) {
