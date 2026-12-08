@@ -1,5 +1,27 @@
-# Project exclude paths
+# Gradle & Build
 /.gradle/
-/app/build/
-/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/
 /build/
+/app/build/
+*.apk
+*.aab
+.cxx/
+captures/
+
+# Local configuration & Keystores
+local.properties
+*.jks
+*.keystore
+
+# Firebase config (sensitive API key & project ID)
+app/google-services.json
+
+# Android Studio / IntelliJ IDE
+.idea/
+*.iml
+
+# Local AI agent skills
+.agents/
+
+# OS generated files
+.DS_Store
+Thumbs.db

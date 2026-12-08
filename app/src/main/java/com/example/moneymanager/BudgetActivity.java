@@ -2,12 +2,12 @@ package com.example.moneymanager;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageButton;
@@ -16,7 +16,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.ViewCompat;
 
 import com.google.android.material.button.MaterialButton;
@@ -27,14 +26,17 @@ import static com.example.moneymanager.CashScreen.WRAP;
 public class BudgetActivity extends AppCompatActivity {
     private static final String EXTRA_SETUP = "setup_budget";
     private static final String EXTRA_MONTH = "budget_month";
-    private static final long[] PRESETS = {500_000, 1_000_000, 1_500_000, 2_000_000};
+    private static final long[] PRESETS = {500_000, 1_000_000, 2_000_000, 3_000_000};
 
     private final MaterialButton[] presetButtons = new MaterialButton[PRESETS.length];
-    private SharedPreferences preferences;
+    private DBHelper db;
+    private String userId;
     private CashScreen screen;
     private CashScreen.Field amount;
+    private ImageButton clearMenuButton;
     private String month;
     private boolean invalidAmount;
+    private boolean saving;
 
     static Intent intent(Context context, String month, boolean setup) {
         return new Intent(context, BudgetActivity.class)
@@ -45,22 +47,27 @@ public class BudgetActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        preferences = getSharedPreferences("cash_lens", MODE_PRIVATE);
+        userId = SessionManager.getActiveUserId(this);
+        if (userId == null) {
+            startActivity(AuthActivity.intent(this, false, false));
+            finish();
+            return;
+        }
+        db = DBHelper.getInstance(this);
         boolean setup = getIntent().getBooleanExtra(EXTRA_SETUP, false);
         month = state == null ? getIntent().getStringExtra(EXTRA_MONTH) : state.getString(EXTRA_MONTH);
         if (month == null) month = MainActivity.currentMonthKey();
-        long current = MainActivity.monthlyBudget(preferences, month);
 
         screen = new CashScreen(this, getString(R.string.cash_flow_budget), this::finish, true);
-        screen.space(screen.body, setup ? 10 : 20);
+        screen.space(screen.body, setup ? 10 : 16);
         TextView heading = screen.heading(getString(setup
                 ? R.string.cash_flow_budget_setup_heading : R.string.cash_flow_budget_edit_heading), 26);
         ViewCompat.setAccessibilityHeading(heading, true);
         screen.body.addView(heading);
-        screen.space(screen.body, setup ? 12 : 40);
+        screen.space(screen.body, setup ? 12 : 24);
         if (setup) {
-            screen.body.addView(screen.text(getString(R.string.cash_flow_budget_setup_intro), 16, screen.ink, false));
-            screen.space(screen.body, 24);
+            screen.body.addView(screen.text(getString(R.string.cash_flow_budget_setup_intro), 15, screen.muted, false));
+            screen.space(screen.body, 22);
         }
 
         amount = screen.currency(getString(setup ? R.string.cash_flow_budget_setup_label
@@ -73,18 +80,20 @@ public class BudgetActivity extends AppCompatActivity {
             hideKeyboard();
             return true;
         });
-        if (state == null) amount.amount(current);
-        else {
+        if (state != null) {
             amount.input.setText(state.getString("draft", ""));
             invalidAmount = state.getBoolean("invalid");
         }
         screen.body.addView(amount.group);
-        if (setup) {
-            addPresets();
-        } else {
-            screen.space(screen.body, 34);
-            screen.body.addView(screen.text(getString(R.string.cash_flow_budget_edit_intro), 16, screen.ink, false));
-            if (current > 0) addClearMenu();
+
+        // Quick Amount Chips available in both setup and edit modes
+        addPresets(setup);
+
+        if (!setup) {
+            screen.space(screen.body, 20);
+            screen.body.addView(screen.text(getString(R.string.cash_flow_budget_edit_intro), 14, screen.muted, false));
+            addClearMenu();
+            clearMenuButton.setVisibility(View.GONE);
         }
         if (invalidAmount) amount.error(getString(R.string.cash_flow_budget_invalid));
         amount.input.addTextChangedListener(new TextWatcher() {
@@ -95,7 +104,7 @@ public class BudgetActivity extends AppCompatActivity {
                     amount.error(null);
                     invalidAmount = false;
                 }
-                if (setup) updatePresets();
+                updatePresets();
             }
         });
 
@@ -104,17 +113,35 @@ public class BudgetActivity extends AppCompatActivity {
                 true, () -> save(setup)), screen.size(MATCH, WRAP));
         if (setup) {
             screen.space(actions, 8);
-            actions.addView(screen.button(getString(R.string.cash_flow_budget_skip), false, this::complete),
-                    screen.size(MATCH, WRAP));
+            actions.addView(screen.softPillButton(
+                    getString(R.string.cash_flow_budget_skip),
+                    screen.pillNeutral,
+                    screen.green,
+                    this::complete), screen.size(MATCH, WRAP));
         }
-        screen.footer(actions, setup ? 26 : 60);
+        screen.footer(actions, setup ? 26 : 32);
         setContentView(screen.root);
         screen.root.requestFocus();
+
+        final boolean populateInput = state == null;
+        AppExecutors.diskIO(() -> {
+            long current = db.getMonthlyBudget(userId, month);
+            AppExecutors.mainThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (populateInput && amount.value().isEmpty()) {
+                    amount.amount(current);
+                    updatePresets();
+                }
+                if (!setup && clearMenuButton != null) {
+                    clearMenuButton.setVisibility(current > 0 ? View.VISIBLE : View.GONE);
+                }
+            });
+        });
     }
 
-    private void addPresets() {
-        screen.space(screen.body, 24);
-        screen.body.addView(screen.text(getString(R.string.cash_flow_budget_presets), 14, screen.ink, true));
+    private void addPresets(boolean showCustomLink) {
+        screen.space(screen.body, 18);
+        screen.body.addView(screen.text(getString(R.string.cash_flow_budget_presets), 13, screen.muted, true));
         for (int i = 0; i < PRESETS.length; i += 2) {
             screen.space(screen.body, 8);
             LinearLayout row = screen.horizontal();
@@ -127,9 +154,11 @@ public class BudgetActivity extends AppCompatActivity {
                     updatePresets();
                 });
                 button.setCheckable(true);
-                button.setCornerRadius(screen.dp(8));
+                button.setCornerRadius(screen.dp(12));
                 button.setMinWidth(0);
-                button.setPadding(screen.dp(4), 0, screen.dp(4), 0);
+                button.setTextSize(13);
+                button.setFontFeatureSettings("tnum");
+                button.setPadding(screen.dp(6), 0, screen.dp(6), 0);
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, WRAP, 1f);
                 if (index > i) params.setMarginStart(screen.dp(8));
                 row.addView(button, params);
@@ -137,15 +166,17 @@ public class BudgetActivity extends AppCompatActivity {
             }
             screen.body.addView(row, screen.size(MATCH, WRAP));
         }
-        screen.space(screen.body, 12);
-        MaterialButton custom = screen.button(getString(R.string.cash_flow_budget_custom), false, () -> {
-            amount.input.requestFocus();
-            amount.input.setSelection(amount.input.length());
-            getSystemService(InputMethodManager.class).showSoftInput(amount.input, InputMethodManager.SHOW_IMPLICIT);
-        });
-        custom.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        custom.setPadding(0, 0, 0, 0);
-        screen.body.addView(custom, screen.size(MATCH, WRAP));
+        if (showCustomLink) {
+            screen.space(screen.body, 10);
+            MaterialButton custom = screen.button(getString(R.string.cash_flow_budget_custom), false, () -> {
+                amount.input.requestFocus();
+                amount.input.setSelection(amount.input.length());
+                getSystemService(InputMethodManager.class).showSoftInput(amount.input, InputMethodManager.SHOW_IMPLICIT);
+            });
+            custom.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            custom.setPadding(0, 0, 0, 0);
+            screen.body.addView(custom, screen.size(MATCH, WRAP));
+        }
         updatePresets();
     }
 
@@ -153,41 +184,61 @@ public class BudgetActivity extends AppCompatActivity {
         String digits = CashScreen.digits(amount.value());
         for (int i = 0; i < PRESETS.length; i++) {
             MaterialButton button = presetButtons[i];
+            if (button == null) continue;
             boolean selected = digits.equals(Long.toString(PRESETS[i]));
             button.setChecked(selected);
             button.setBackgroundTintList(ColorStateList.valueOf(selected ? screen.mint : screen.surface));
-            button.setStrokeColor(ColorStateList.valueOf(selected ? screen.green : getColor(R.color.cash_flow_line)));
+            button.setTextColor(selected ? screen.green : screen.ink);
+            button.setStrokeColor(ColorStateList.valueOf(selected ? screen.green : screen.outline));
             button.setStrokeWidth(screen.dp(selected ? 2 : 1));
         }
     }
 
     private void addClearMenu() {
-        ImageButton button = new ImageButton(this);
-        button.setImageResource(android.R.drawable.ic_menu_more);
-        button.setImageTintList(ColorStateList.valueOf(screen.green));
-        button.setBackground(screen.clickable(screen.surface, 24, 0));
-        button.setPadding(0, 0, 0, 0);
-        button.setContentDescription(getString(R.string.cash_flow_budget_actions));
-        button.setOnClickListener(anchor -> {
-            PopupMenu menu = new PopupMenu(this, anchor);
-            menu.getMenu().add(R.string.cash_clear);
-            menu.setOnMenuItemClickListener(item -> {
-                preferences.edit().putLong(MainActivity.budgetKey(month), 0).apply();
-                complete();
-                return true;
-            });
-            menu.show();
+        clearMenuButton = new ImageButton(this);
+        clearMenuButton.setImageResource(R.drawable.ic_cash_more_vert);
+        clearMenuButton.setImageTintList(ColorStateList.valueOf(screen.green));
+        clearMenuButton.setBackground(screen.clickable(screen.surface, 24, 0));
+        clearMenuButton.setPadding(0, 0, 0, 0);
+        clearMenuButton.setContentDescription(getString(R.string.cash_flow_budget_actions));
+        clearMenuButton.setOnClickListener(anchor -> {
+            hideKeyboard();
+            screen.showConfirmSheet(
+                    getString(R.string.cash_clear) + "?",
+                    "Batas anggaran bulan ini akan dihapus. Anda dapat mengaturnya kembali kapan saja.",
+                    getString(R.string.cash_clear),
+                    true,
+                    () -> {
+                        if (saving) return;
+                        saving = true;
+                        AppExecutors.diskIO(() -> {
+                            db.setMonthlyBudget(userId, month, 0);
+                            AppExecutors.mainThread(() -> {
+                                saving = false;
+                                if (isFinishing() || isDestroyed()) return;
+                                complete();
+                            });
+                        });
+                    });
         });
-        screen.header.addView(button, screen.size(48, 48));
+        screen.header.addView(clearMenuButton, screen.size(48, 48));
     }
 
     private void save(boolean setup) {
+        if (saving) return;
         try {
             long value = Long.parseLong(CashScreen.digits(amount.value()));
             if (value > 0) {
-                preferences.edit().putLong(MainActivity.budgetKey(month), value).apply();
-                if (!setup) Toast.makeText(this, R.string.cash_flow_budget_saved, Toast.LENGTH_SHORT).show();
-                complete();
+                saving = true;
+                AppExecutors.diskIO(() -> {
+                    db.setMonthlyBudget(userId, month, value);
+                    AppExecutors.mainThread(() -> {
+                        saving = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!setup) Toast.makeText(this, R.string.cash_flow_budget_saved, Toast.LENGTH_SHORT).show();
+                        complete();
+                    });
+                });
                 return;
             }
         } catch (NumberFormatException ignored) {

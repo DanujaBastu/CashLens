@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/emerald_ice">
+    <item>
+        <selector>
+            <item android:state_pressed="true">
+                <shape android:shape="oval">
+                    <solid android:color="@color/emerald_ice" />
+                    <stroke
+                        android:width="@dimen/stroke_subtle"
+                        android:color="@color/cash_outline" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="#FFFFFF" />
+                    <stroke
+                        android:width="@dimen/stroke_subtle"
+                        android:color="@color/cash_outline" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

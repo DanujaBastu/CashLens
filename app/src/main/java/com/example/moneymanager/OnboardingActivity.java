@@ -52,7 +52,8 @@ public class OnboardingActivity extends AppCompatActivity {
         super.onCreate(state);
         preferences = getSharedPreferences("cash_lens", MODE_PRIVATE);
         if (preferences.getBoolean(COMPLETE, false)) {
-            openHome();
+            if (SessionManager.hasActiveSession(this)) openHome();
+            else openAuth(false);
             return;
         }
 
@@ -77,9 +78,14 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void updateSystemBars(boolean splash) {
-        int background = getColor(splash ? R.color.cash_flow_forest : R.color.cash_flow_canvas);
-        getWindow().setStatusBarColor(background);
-        getWindow().setNavigationBarColor(background);
+        if (splash) {
+            getWindow().setStatusBarColor(getColor(R.color.emerald_deepest));
+            getWindow().setNavigationBarColor(getColor(R.color.emerald_midnight));
+        } else {
+            int background = getColor(R.color.cash_flow_canvas);
+            getWindow().setStatusBarColor(background);
+            getWindow().setNavigationBarColor(background);
+        }
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         insets.setAppearanceLightStatusBars(!splash);
         insets.setAppearanceLightNavigationBars(!splash);
@@ -87,15 +93,51 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void showSplash() {
         CashScreen screen = new CashScreen(this, null, null, true);
-        LinearLayout center = screen.column();
-        center.setGravity(Gravity.CENTER);
-        center.setBackgroundColor(screen.green);
-        center.addView(image(R.drawable.cash_intro_splash_logo), screen.size(56, 56));
-        screen.space(center, 10);
-        TextView brand = screen.heading(getString(R.string.cash_brand), 20);
+        LinearLayout root = screen.column();
+        root.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{getColor(R.color.emerald_deepest), getColor(R.color.emerald_midnight)});
+        root.setBackground(bg);
+
+        LinearLayout content = screen.column();
+        content.setGravity(Gravity.CENTER);
+
+        android.widget.FrameLayout squircle = new android.widget.FrameLayout(this);
+        squircle.setBackground(CashScreen.shape(
+                this, getColor(R.color.emerald_forest), 28, getColor(R.color.emerald_vibrant), 1));
+        ImageView logo = image(R.drawable.ic_cashlens_logo);
+        android.widget.FrameLayout.LayoutParams logoParams = new android.widget.FrameLayout.LayoutParams(
+                screen.dp(76), screen.dp(76), Gravity.CENTER);
+        squircle.addView(logo, logoParams);
+        content.addView(squircle, screen.size(96, 96));
+
+        screen.space(content, 18);
+        TextView brand = screen.heading(getString(R.string.cash_brand), 28);
         brand.setTextColor(0xFFFFFFFF);
-        center.addView(brand, screen.size(WRAP, WRAP));
-        setContentView(center);
+        brand.setLetterSpacing(-0.02f);
+        content.addView(brand, screen.size(WRAP, WRAP));
+
+        screen.space(content, 6);
+        TextView tagline = screen.text("Catat keuangan lebih cerdas", 14, getColor(R.color.emerald_mint), false);
+        tagline.setTypeface(screen.fontMedium());
+        content.addView(tagline, screen.size(WRAP, WRAP));
+
+        root.addView(content, screen.size(WRAP, WRAP));
+        setContentView(root);
+
+        if (CashScreen.animationsEnabled(this)) {
+            content.setAlpha(0f);
+            content.setScaleX(0.92f);
+            content.setScaleY(0.92f);
+            content.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(300)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
+        }
     }
 
     private void showWelcome() {
@@ -156,7 +198,7 @@ public class OnboardingActivity extends AppCompatActivity {
         LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(0, WRAP, 1f);
         nextParams.setMarginStart(screen.dp(8));
         actions.addView(screen.button(getString(last ? R.string.cash_flow_budget : R.string.cash_flow_next), true, () -> {
-            if (last) budgetSetup.launch(BudgetActivity.intent(this, MainActivity.currentMonthKey(), true));
+            if (last) finishOnboardingWithBudget();
             else show(index + 2);
         }), nextParams);
         screen.footer(actions, 42);
@@ -190,9 +232,24 @@ public class OnboardingActivity extends AppCompatActivity {
         else finish();
     }
 
+    private void finishOnboardingWithBudget() {
+        preferences.edit().putBoolean(COMPLETE, true).apply();
+        if (SessionManager.hasActiveSession(this)) {
+            budgetSetup.launch(BudgetActivity.intent(this, MainActivity.currentMonthKey(), true));
+        } else {
+            openAuth(true);
+        }
+    }
+
     private void complete() {
         preferences.edit().putBoolean(COMPLETE, true).apply();
-        openHome();
+        if (SessionManager.hasActiveSession(this)) openHome();
+        else openAuth(false);
+    }
+
+    private void openAuth(boolean postAuthBudget) {
+        startActivity(AuthActivity.intent(this, false, postAuthBudget));
+        finish();
     }
 
     private void openHome() {

@@ -3,8 +3,12 @@ package com.example.moneymanager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.os.Build;
 import android.util.AtomicFile;
 import android.util.Size;
@@ -26,38 +30,75 @@ import java.util.regex.Pattern;
 final class ReceiptOcr {
     private static final String LANGUAGE_ASSET = "tessdata/eng.traineddata";
     private static final int MAX_IMAGE_SIDE = 3200;
-    private static final String[] TOTAL_LABELS = {"grand total", "total bayar", "jumlah bayar", "total"};
+    private static final float OCR_CONTRAST = 1.5f;
+    private static final String[] TOTAL_LABELS = {
+            "grand total", "total bayar", "jumlah bayar", "total", "jumlah"
+    };
     private static final Pattern TOTAL_LINE = Pattern.compile(
-            "\\s*(grand\\s+total|total\\s+bayar|jumlah\\s+bayar|total)\\b\\s*:?\\s*"
-                    + "(?:(?:rp|r|p)\\.?\\s*)?"
-                    + "([0-9]{1,3}(?:(?:[ \\t]*[.,][ \\t]*|[ \\t]+)[0-9]{3})+|[0-9]+)\\s*",
+            "\\s*(grand\\s+total|total\\s+bayar|jumlah\\s+bayar|total|jumlah)\\b\\s*:?\\s*"
+                    + "(?:(?:rp|idr|r|p)\\.?\\s*)?"
+                    + "([0-9]{1,3}(?:(?:[ \\t]*[.,][ \\t]*|[ \\t]+)[0-9]{3})+|[0-9]+)"
+                    + "(?:[.,][0-9]{2})?\\s*",
             Pattern.CASE_INSENSITIVE);
 
     private ReceiptOcr() {}
 
     static Long readTotal(Context context, String photoPath) throws IOException {
         File dataDir = prepareLanguageData(context);
-        Bitmap image = decodePhoto(photoPath);
+        Bitmap rawImage = decodePhoto(photoPath);
+        Bitmap processed = null;
         try {
+            processed = preprocessForOcr(rawImage);
+            rawImage.recycle();
+            rawImage = null;
+
             TessBaseAPI engine = new TessBaseAPI();
             try {
                 if (!engine.init(dataDir.getAbsolutePath(), "eng")) {
                     throw new IOException("Could not initialize the receipt OCR language.");
                 }
                 engine.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
-                engine.setImage(image);
+                engine.setImage(processed);
                 Long total = findTotal(engine.getUTF8Text());
                 if (total != null || Thread.currentThread().isInterrupted()) return total;
 
                 engine.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN);
-                engine.setImage(image);
+                engine.setImage(processed);
                 return findTotal(engine.getUTF8Text());
             } finally {
                 engine.recycle();
             }
         } finally {
-            image.recycle();
+            if (rawImage != null && !rawImage.isRecycled()) rawImage.recycle();
+            if (processed != null && !processed.isRecycled()) processed.recycle();
         }
+    }
+
+    /**
+     * Converts a receipt bitmap into a high-contrast grayscale copy for OCR without mutating the
+     * original receipt file on disk. Caller is responsible for recycling the returned bitmap.
+     */
+    static Bitmap preprocessForOcr(Bitmap source) {
+        Bitmap output = Bitmap.createBitmap(
+                source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        ColorMatrix grayscale = new ColorMatrix();
+        grayscale.setSaturation(0f);
+
+        float translate = (-0.5f * OCR_CONTRAST + 0.5f) * 255f;
+        ColorMatrix contrast = new ColorMatrix(new float[]{
+                OCR_CONTRAST, 0f, 0f, 0f, translate,
+                0f, OCR_CONTRAST, 0f, 0f, translate,
+                0f, 0f, OCR_CONTRAST, 0f, translate,
+                0f, 0f, 0f, 1f, 0f
+        });
+        grayscale.postConcat(contrast);
+
+        paint.setColorFilter(new ColorMatrixColorFilter(grayscale));
+        canvas.drawBitmap(source, 0f, 0f, paint);
+        return output;
     }
 
     static Long findTotal(String text) {

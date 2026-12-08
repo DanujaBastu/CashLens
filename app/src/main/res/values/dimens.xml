@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4dp / 8dp Spacing Grid -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">20dp</dimen>
+    <dimen name="space_2xl">24dp</dimen>
+
+    <!-- Corner Radius Tokens -->
+    <dimen name="radius_sm">12dp</dimen>
+    <dimen name="radius_button">14dp</dimen>
+    <dimen name="radius_card">20dp</dimen>
+    <dimen name="radius_hero">24dp</dimen>
+    <dimen name="radius_pill">999dp</dimen>
+
+    <!-- Layout & Touch Targets -->
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_padding_lg">20dp</dimen>
+    <dimen name="stroke_subtle">1dp</dimen>
+</resources>

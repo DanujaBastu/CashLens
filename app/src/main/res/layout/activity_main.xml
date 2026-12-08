@@ -4,247 +4,417 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/cash_background"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical">
-
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/cash_surface"
-        app:cardCornerRadius="10dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/cash_outline"
-        app:strokeWidth="1dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="64dp"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="16dp">
-
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="26dp"
-                android:importantForAccessibility="no"
-                app:srcCompat="@drawable/ic_cash_receipt" />
-
-            <TextView
-                style="@style/Widget.CashLens.Heading"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_marginStart="16dp"
-                android:text="@string/cash_brand"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btnSettings"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cash_settings"
-                app:srcCompat="@drawable/ic_cash_settings" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
     <ScrollView
         android:id="@+id/homeContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="8dp">
+            android:paddingHorizontal="@dimen/space_lg"
+            android:paddingTop="@dimen/space_lg"
+            android:paddingBottom="@dimen/space_lg">
 
+            <!-- Personal Greeting Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvMonth"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_md"
                     android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/cash_secondary"
-                    android:textSize="14sp" />
+                    android:orientation="vertical">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAdd"
-                    style="@style/Widget.CashLens.Link"
-                    android:text="@string/cash_add" />
+                    <TextView
+                        android:id="@+id/tvGreeting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/cash_jakarta_bold"
+                        android:maxLines="1"
+                        android:textColor="@color/cash_text"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/tvMonth"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnAccount"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:background="@drawable/cash_circle_surface"
+                    android:contentDescription="@string/cash_account"
+                    android:padding="12dp"
+                    app:srcCompat="@drawable/ic_cash_account" />
             </LinearLayout>
 
+            <!-- Midnight Emerald Hero Balance Card -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/budgetCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="@color/cash_green"
-                app:cardCornerRadius="16dp"
+                android:layout_marginTop="@dimen/space_lg"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="@dimen/radius_hero"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/cash_hero_gradient"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/card_padding_lg">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/cash_month_expense"
-                        android:textColor="@color/cash_budget_text"
-                        android:textSize="14sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/cash_jakarta_medium"
+                            android:text="@string/cash_total_balance"
+                            android:textColor="@color/cash_budget_text"
+                            android:textSize="13sp" />
+
+                        <ImageButton
+                            android:id="@+id/btnToggleBalance"
+                            android:layout_width="@dimen/touch_target"
+                            android:layout_height="@dimen/touch_target"
+                            android:layout_marginEnd="-12dp"
+                            android:layout_marginVertical="-12dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="@string/cash_hide_balance"
+                            android:padding="12dp"
+                            app:srcCompat="@drawable/ic_cash_eye"
+                            app:tint="@color/emerald_mint" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvTotal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:fontFamily="sans-serif-medium"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/cash_jakarta_bold"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
                         android:textColor="@android:color/white"
                         android:textSize="32sp" />
 
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/budgetProgress"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:importantForAccessibility="no"
-                        android:max="1000"
-                        app:indicatorColor="@android:color/white"
-                        app:trackColor="@color/cash_budget_track"
-                        app:trackCornerRadius="4dp"
-                        app:trackThickness="8dp" />
-
                     <TextView
-                        android:id="@+id/tvBudgetUsed"
+                        android:id="@+id/tvComparisonPill"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:textColor="@android:color/white"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/cash_hero_pill"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:textColor="@color/cash_budget_text"
                         android:textSize="12sp" />
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="16dp"
+                        android:background="#26FFFFFF" />
+
                     <LinearLayout
+                        android:id="@+id/budgetCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
-                        android:baselineAligned="false">
+                        android:layout_marginTop="12dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="@dimen/touch_target"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="4dp"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/cash_month_budget"
+                                android:textColor="@color/cash_budget_text"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/tvBudgetUsed"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/cash_budget"
+                                android:fontFamily="@font/cash_jakarta_semibold"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@android:color/white"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/budgetProgress"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:importantForAccessibility="no"
+                            android:max="1000"
+                            app:indicatorColor="@color/emerald_mint"
+                            app:trackColor="@color/cash_budget_track"
+                            app:trackCornerRadius="4dp"
+                            app:trackThickness="6dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvBudgetSpent"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFeatureSettings="tnum"
                                 android:textColor="@color/cash_budget_text"
                                 android:textSize="12sp" />
 
                             <TextView
                                 android:id="@+id/tvBudget"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textColor="@android:color/white"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/cash_budget_remaining"
-                                android:textColor="@color/cash_budget_text"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tvBudgetRemaining"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="end"
+                                android:fontFamily="@font/cash_jakarta_semibold"
+                                android:fontFeatureSettings="tnum"
                                 android:textColor="@android:color/white"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                style="@style/Widget.CashLens.Heading"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/cash_record" />
-
+            <!-- 4 Circular Quick Actions -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:baselineAligned="false">
+                android:layout_marginTop="@dimen/space_xl"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-                <androidx.appcompat.widget.AppCompatButton
+                <LinearLayout
                     android:id="@+id/btnScan"
-                    style="@style/Widget.CashLens.Shortcut"
-                    android:background="@drawable/cash_scan_background"
-                    android:drawableTop="@drawable/ic_cash_scan"
-                    android:text="@string/cash_scan" />
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:contentDescription="@string/cash_scan"
+                    android:focusable="true"
+                    android:gravity="center_horizontal"
+                    android:minHeight="76dp"
+                    android:orientation="vertical">
 
-                <androidx.appcompat.widget.AppCompatButton
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/cash_circle_surface"
+                        android:duplicateParentState="true"
+                        android:importantForAccessibility="no"
+                        android:padding="14dp"
+                        app:srcCompat="@drawable/ic_cash_scan" />
+
+                    <TextView
+                        style="@style/Widget.CashLens.QuickActionLabel"
+                        android:text="@string/cash_scan" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/btnVoice"
-                    style="@style/Widget.CashLens.Shortcut"
-                    android:layout_marginHorizontal="8dp"
-                    android:drawableTop="@drawable/ic_cash_mic"
-                    android:text="@string/cash_voice" />
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:contentDescription="@string/cash_quick_voice"
+                    android:focusable="true"
+                    android:gravity="center_horizontal"
+                    android:minHeight="76dp"
+                    android:orientation="vertical">
 
-                <androidx.appcompat.widget.AppCompatButton
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/cash_circle_surface"
+                        android:duplicateParentState="true"
+                        android:importantForAccessibility="no"
+                        android:padding="14dp"
+                        app:srcCompat="@drawable/ic_cash_mic" />
+
+                    <TextView
+                        style="@style/Widget.CashLens.QuickActionLabel"
+                        android:text="@string/cash_quick_voice" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/btnManual"
-                    style="@style/Widget.CashLens.Shortcut"
-                    android:drawableTop="@drawable/ic_cash_edit"
-                    android:text="@string/cash_manual" />
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:contentDescription="@string/cash_quick_manual"
+                    android:focusable="true"
+                    android:gravity="center_horizontal"
+                    android:minHeight="76dp"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/cash_circle_surface"
+                        android:duplicateParentState="true"
+                        android:importantForAccessibility="no"
+                        android:padding="14dp"
+                        app:srcCompat="@drawable/ic_cash_edit" />
+
+                    <TextView
+                        style="@style/Widget.CashLens.QuickActionLabel"
+                        android:text="@string/cash_quick_manual" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnTransfer"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:contentDescription="@string/cash_transfer"
+                    android:focusable="true"
+                    android:gravity="center_horizontal"
+                    android:minHeight="76dp"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@drawable/cash_circle_surface"
+                        android:duplicateParentState="true"
+                        android:importantForAccessibility="no"
+                        android:padding="14dp"
+                        app:srcCompat="@drawable/ic_cash_transfer" />
+
+                    <TextView
+                        style="@style/Widget.CashLens.QuickActionLabel"
+                        android:text="@string/cash_transfer" />
+                </LinearLayout>
             </LinearLayout>
 
+            <!-- Pockets Horizontal Scroll -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginBottom="@dimen/space_xs"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/Widget.CashLens.Heading"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/cash_pockets" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCreatePocket"
+                    style="@style/Widget.CashLens.Link"
+                    android:contentDescription="@string/cash_pocket_create_new"
+                    android:text="@string/cash_pocket_create_short" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/walletCards"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Categories Card -->
             <TextView
                 style="@style/Widget.CashLens.Heading"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="4dp"
+                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginBottom="@dimen/space_sm"
                 android:text="@string/cash_categories" />
 
-            <TextView
-                android:id="@+id/categoriesEmpty"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingVertical="6dp"
-                android:text="@string/cash_empty_categories"
-                android:textColor="@color/cash_secondary" />
+                app:cardBackgroundColor="@color/cash_surface"
+                app:cardCornerRadius="@dimen/radius_card"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/cash_outline"
+                app:strokeWidth="@dimen/stroke_subtle">
 
-            <LinearLayout
-                android:id="@+id/categoryRows"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="@dimen/card_padding"
+                    android:paddingTop="@dimen/card_padding"
+                    android:paddingBottom="6dp">
 
+                    <TextView
+                        android:id="@+id/categoriesEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="10dp"
+                        android:text="@string/cash_empty_categories"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/categoryRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Recent Transactions -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
                 android:gravity="center_vertical">
 
                 <TextView
@@ -263,9 +433,10 @@
                 android:id="@+id/recentEmpty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingVertical="4dp"
+                android:paddingVertical="8dp"
                 android:text="@string/cash_empty_transactions"
-                android:textColor="@color/cash_secondary" />
+                android:textColor="@color/cash_secondary"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:id="@+id/recentRows"
@@ -275,46 +446,421 @@
         </LinearLayout>
     </ScrollView>
 
+    <!-- History View -->
     <LinearLayout
         android:id="@+id/historyContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="@dimen/space_lg"
+        android:paddingTop="@dimen/space_lg"
         android:visibility="gone">
 
+        <!-- History Header with Top-Right Period Filter Pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                style="@style/Widget.CashLens.Heading"
                 android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:layout_weight="1"
-                android:text="@string/cash_history" />
+                android:accessibilityHeading="true"
+                android:fontFamily="@font/cash_jakarta_bold"
+                android:text="@string/cash_history"
+                android:textColor="@color/cash_text"
+                android:textSize="22sp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAddHistory"
-                style="@style/Widget.CashLens.Link"
-                android:text="@string/cash_add" />
+            <FrameLayout
+                android:id="@+id/btnPeriodFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="@dimen/touch_target"
+                android:paddingVertical="4dp">
+
+                <LinearLayout
+                    android:id="@+id/periodPillBg"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:duplicateParentState="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <ImageView
+                        android:id="@+id/iconPeriodFilter"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_cash_calendar"
+                        app:tint="@color/emerald_midnight" />
+
+                    <TextView
+                        android:id="@+id/tvPeriodFilter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:maxLines="1"
+                        android:maxWidth="156dp"
+                        android:text="Semua ▾"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/btnClearPeriod"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="-4dp"
+                android:clickable="true"
+                android:contentDescription="Hapus filter periode"
+                android:focusable="true"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/clearPeriodBg"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:duplicateParentState="true"
+                    android:fontFamily="@font/cash_jakarta_bold"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="@color/emerald_midnight"
+                    android:textSize="13sp" />
+            </FrameLayout>
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvHistorySummary"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/searchLayout"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:textColor="@color/cash_secondary" />
+            android:layout_marginTop="6dp"
+            app:boxBackgroundColor="@color/cash_surface"
+            app:boxCornerRadiusBottomEnd="14dp"
+            app:boxCornerRadiusBottomStart="14dp"
+            app:boxCornerRadiusTopEnd="14dp"
+            app:boxCornerRadiusTopStart="14dp"
+            app:boxStrokeColor="@color/cash_green"
+            app:boxStrokeWidth="1dp"
+            app:endIconMode="clear_text"
+            app:hintEnabled="false"
+            app:startIconDrawable="@drawable/ic_cash_search"
+            app:startIconTint="@color/cash_secondary">
 
-        <TextView
-            android:id="@+id/historyEmpty"
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etHistorySearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/cash_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:minHeight="@dimen/touch_target"
+                android:paddingVertical="10dp"
+                android:textColor="@color/cash_text"
+                android:textColorHint="@color/cash_secondary"
+                android:textSize="14sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Unified Single-Row Pill Filters -->
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingVertical="8dp"
-            android:text="@string/cash_empty_transactions"
-            android:textColor="@color/cash_secondary" />
+            android:layout_marginTop="6dp"
+            android:clipToPadding="false"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/btnFilterTypeAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterTypeAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_semibold"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/cash_filter_all"
+                        android:textColor="@color/emerald_midnight"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnFilterTypeExpense"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterTypeExpense"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/cash_filter_expense"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnFilterTypeIncome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterTypeIncome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/cash_filter_income"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnFilterTypeTransfer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterTypeTransfer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/cash_filter_transfer"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnFilterCategory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterCategory"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="Kategori ▾"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnFilterWallet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target"
+                    android:paddingVertical="5dp">
+
+                    <TextView
+                        android:id="@+id/tvFilterWallet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
+                        android:duplicateParentState="true"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:minHeight="38dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="Kantong ▾"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="13sp" />
+                </FrameLayout>
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- 2-Column Summary Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/historySummaryCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="10dp"
+            app:cardBackgroundColor="@color/cash_surface"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/cash_outline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:text="@string/cash_filter_income"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvHistoryIncome"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/cash_jakarta_bold"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:text="+Rp0"
+                        android:textColor="@color/emerald_vibrant"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:background="@color/cash_outline"
+                    android:importantForAccessibility="no" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingStart="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/cash_jakarta_medium"
+                        android:text="@string/cash_filter_expense"
+                        android:textColor="@color/cash_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvHistoryExpense"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/cash_jakarta_bold"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:text="-Rp0"
+                        android:textColor="@color/emerald_deepest"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:id="@+id/historyEmptyContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/historyEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:text="@string/cash_empty_transactions"
+                android:textColor="@color/cash_secondary"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetFilter"
+                style="@style/Widget.CashLens.Link"
+                android:layout_marginTop="4dp"
+                android:text="@string/cash_filter_reset"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler"
@@ -322,19 +868,10 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:clipToPadding="false"
-            android:paddingBottom="8dp" />
+            android:paddingBottom="@dimen/space_md" />
     </LinearLayout>
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/navigation"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="76dp"
-        android:background="@drawable/cash_navigation_background"
-        android:elevation="0dp"
-        app:itemIconSize="23dp"
-        app:itemIconTint="@color/cash_nav_content"
-        app:itemTextColor="@color/cash_nav_content"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/cash_navigation" />
+    <include
+        android:id="@+id/bottomNav"
+        layout="@layout/view_cash_bottom_nav" />
 </LinearLayout>

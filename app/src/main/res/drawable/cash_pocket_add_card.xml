@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#200E3B2E">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/emerald_surface_soft" />
+            <corners android:radius="@dimen/radius_card" />
+            <stroke
+                android:width="1.5dp"
+                android:color="@color/cash_chart_muted"
+                android:dashWidth="6dp"
+                android:dashGap="4dp" />
+        </shape>
+    </item>
+</ripple>

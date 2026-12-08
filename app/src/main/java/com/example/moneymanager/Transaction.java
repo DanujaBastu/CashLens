@@ -19,6 +19,9 @@ public class Transaction {
         }
     }
     public long id;
+    public String userId = SessionManager.GUEST_USER_ID;
+    public long walletId = 1;
+    public boolean isTransfer;
     public String date;      // yyyy-MM-dd
     public long amount;
     public boolean income;

@@ -1,16 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#121212</color>
-    <color name="surface">#1E1E1E</color>
-    <color name="accent">#FF6D00</color>
-    <color name="red">#FF1744</color>
-    <color name="text">#EEEEEE</color>
-    <color name="text_dim">#9E9E9E</color>
-    <color name="black">#000000</color>
-    <color name="accent_dark">#4A2200</color>
-    <color name="accent_light">#FFB74D</color>
-    <color name="income">#BCEBFF</color>
-    <color name="income_surface">#142D40</color>
-    <color name="expense">#FFAA63</color>
-    <color name="expense_surface">#241810</color>
+    <!-- Midnight Emerald Core Design Tokens -->
+    <color name="emerald_deepest">#071D16</color>
+    <color name="emerald_midnight">#0E3B2E</color>
+    <color name="emerald_forest">#174D38</color>
+    <color name="emerald_vibrant">#2E7D5B</color>
+    <color name="emerald_mint">#5EBE97</color>
+    <color name="emerald_soft_mint">#96DEC0</color>
+    <color name="emerald_ice">#D6F7E8</color>
+
+    <!-- Neutral Canvas & Surface Hierarchy -->
+    <color name="emerald_canvas">#F7FAF8</color>
+    <color name="emerald_surface">#FFFFFF</color>
+    <color name="emerald_surface_soft">#FDFEFC</color>
+    <color name="emerald_outline">#E3EBE6</color>
+    <color name="emerald_secondary">#52665D</color>
+    <color name="emerald_pill_track">#E4ECE7</color>
+    <color name="emerald_pill_neutral">#F0F4F1</color>
+    <color name="emerald_handle">#CBD5E1</color>
+
+    <!-- Semantic Danger & Warning -->
+    <color name="cash_danger_bg">#FEE2E2</color>
+    <color name="cash_danger_text">#B91C1C</color>
+    <color name="cash_warning_bg">#FFF2D8</color>
+    <color name="cash_warning_text">#8A5300</color>
+
+    <!-- CashLens Semantic Aliases (Mapped to Midnight Emerald) -->
+    <color name="cash_green">@color/emerald_midnight</color>
+    <color name="cash_green_dark">@color/emerald_deepest</color>
+    <color name="cash_background">@color/emerald_canvas</color>
+    <color name="cash_surface">@color/emerald_surface</color>
+    <color name="cash_surface_soft">@color/emerald_surface_soft</color>
+    <color name="cash_outline">@color/emerald_outline</color>
+    <color name="cash_mint">@color/emerald_ice</color>
+    <color name="cash_nav">@color/emerald_surface</color>
+    <color name="cash_text">@color/emerald_deepest</color>
+    <color name="cash_secondary">@color/emerald_secondary</color>
+    <color name="cash_budget_text">#B8E7D4</color>
+    <color name="cash_budget_track">#245A46</color>
+    <color name="cash_income_text">@color/emerald_vibrant</color>
+    <color name="cash_chart_muted">#B9D8CA</color>
+    <color name="cash_tooltip_bg">@color/emerald_deepest</color>
 </resources>

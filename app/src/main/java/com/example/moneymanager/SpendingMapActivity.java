@@ -1,6 +1,8 @@
 package com.example.moneymanager;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.PointF;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -10,6 +12,7 @@ import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.maplibre.android.annotations.MarkerOptions;
 import org.maplibre.android.camera.CameraUpdate;
@@ -18,11 +21,13 @@ import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.Projection;
 
+import java.io.File;
 import java.math.BigInteger;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +41,7 @@ public class SpendingMapActivity extends CashMapActivity {
     private final SimpleDateFormat monthLabel = new SimpleDateFormat("MMMM yyyy", MainActivity.INDONESIAN);
     private final Calendar month = Calendar.getInstance();
     private String category = "";
+    private String userId;
     private DBHelper db;
     private boolean tilesReady;
     private boolean fitOnLoad;
@@ -50,10 +56,19 @@ public class SpendingMapActivity extends CashMapActivity {
     private LinearLayout summary;
     private LinearLayout selectionPanel;
     private LinearLayout empty;
+    private Map<Long, String> walletNames = new HashMap<>();
+    private int loadToken;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        db = new DBHelper(this);
+        CashScreen.disableTabTransitions(this);
+        userId = SessionManager.getActiveUserId(this);
+        if (userId == null) {
+            startActivity(AuthActivity.intent(this, false, false));
+            finish();
+            return;
+        }
+        db = DBHelper.getInstance(this);
         if (state != null) {
             month.setTimeInMillis(state.getLong("month"));
             category = state.getString("category", "");
@@ -63,9 +78,10 @@ public class SpendingMapActivity extends CashMapActivity {
         month.set(Calendar.DAY_OF_MONTH, 1);
         fitOnLoad = state == null || state.getBoolean("fit");
         screen = new CashScreen(this, getString(R.string.cash_map_title), this::finish, true);
-        screen.navigation(R.id.navMap, item -> navigate(item.getItemId()));
+        screen.navigation(R.id.navMap, this::navigate,
+                () -> startActivity(new Intent(this, FormActivity.class)));
         setContentView(screen.root);
-        attachMap(state, camera(INDONESIA, 4), () -> navigate(R.id.navHistory));
+        attachMapCard(state, camera(INDONESIA, 4), () -> navigate(R.id.navHistory), 300);
         showMap(false);
         buildPanel();
         mapFrame.addOnLayoutChangeListener((view, left, top, right, bottom,
@@ -77,14 +93,21 @@ public class SpendingMapActivity extends CashMapActivity {
     }
 
     private void buildPanel() {
+        screen.space(screen.body, 12);
         LinearLayout actions = screen.horizontal();
-        MaterialButton filter = screen.button(getString(R.string.cash_map_filter), false, this::showFilters);
-        filter.setIcon(screen.icon(R.drawable.ic_cash_categories).getDrawable());
-        actions.addView(filter, new LinearLayout.LayoutParams(0, CashScreen.WRAP, 1f));
-        locateButton = screen.button(getString(R.string.cash_map_my_location), false, this::requestCurrentLocation);
-        locateButton.setIcon(screen.icon(R.drawable.ic_cash_map).getDrawable());
+        actions.setBackgroundColor(getColor(R.color.cash_background));
+        MaterialButton filter = createControlPill(
+                getString(R.string.cash_map_filter), R.drawable.ic_cash_categories, this::showFilters);
+        LinearLayout.LayoutParams filterLp = new LinearLayout.LayoutParams(0, CashScreen.WRAP, 1f);
+        filterLp.setMarginEnd(screen.dp(10));
+        actions.addView(filter, filterLp);
+
+        locateButton = createControlPill(
+                getString(R.string.cash_map_my_location), R.drawable.ic_cash_map, this::requestCurrentLocation);
         actions.addView(locateButton, new LinearLayout.LayoutParams(0, CashScreen.WRAP, 1f));
         screen.body.addView(actions, screen.size(CashScreen.MATCH, CashScreen.WRAP));
+
+        screen.space(screen.body, 10);
         filterLabel = screen.text("", 13, screen.muted, true);
         screen.body.addView(filterLabel);
         locationStatus = screen.text("", 14, screen.muted, true);
@@ -123,21 +146,61 @@ public class SpendingMapActivity extends CashMapActivity {
         screen.body.addView(empty, screen.size(CashScreen.MATCH, CashScreen.WRAP));
     }
 
+    private MaterialButton createControlPill(String label, int iconRes, Runnable action) {
+        MaterialButton btn = screen.button(label, false, action);
+        btn.setBackgroundTintList(ColorStateList.valueOf(Color.WHITE));
+        btn.setTextColor(screen.green);
+        btn.setStrokeColor(ColorStateList.valueOf(screen.outline));
+        btn.setStrokeWidth(screen.dp(1));
+        btn.setCornerRadius(screen.dp(14));
+        btn.setIcon(screen.icon(iconRes).getDrawable());
+        btn.setIconTint(ColorStateList.valueOf(screen.green));
+        btn.setIconPadding(screen.dp(6));
+        btn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        return btn;
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        userId = SessionManager.getActiveUserId(this);
+        if (userId == null) {
+            startActivity(AuthActivity.intent(this, false, false));
+            finish();
+            return;
+        }
+        AppLockHelper.enforceLock(this, userId, findViewById(android.R.id.content));
         refresh();
     }
 
     private void refresh() {
+        final String activeUser = userId;
+        final String targetMonth = monthKey.format(month.getTime());
+        final String targetCategory = category;
+        final int token = ++loadToken;
+        String categoryLabel = targetCategory.isEmpty()
+                ? getString(R.string.cash_map_all_categories) : targetCategory;
+        filterLabel.setText(getString(R.string.cash_map_filter_value,
+                monthLabel.format(month.getTime()), categoryLabel));
+        AppExecutors.diskIO(() -> {
+            List<Transaction> mapped = db.getMappedExpenses(activeUser, targetMonth);
+            Map<Long, String> loadedWalletNames = db.getWalletNamesMap(activeUser);
+            AppExecutors.mainThread(() -> {
+                if (isFinishing() || isDestroyed() || token != loadToken) return;
+                walletNames = loadedWalletNames;
+                applyMappedExpenses(mapped, targetCategory);
+            });
+        });
+    }
+
+    private void applyMappedExpenses(List<Transaction> mapped, String targetCategory) {
         locations.clear();
-        for (Transaction transaction : db.getMappedExpenses(monthKey.format(month.getTime()))) {
-            if (!category.isEmpty() && !category.equals(Transaction.displayCategory(transaction.category))) continue;
+        for (Transaction transaction : mapped) {
+            if (!targetCategory.isEmpty()
+                    && !targetCategory.equals(Transaction.displayCategory(transaction.category))) continue;
             LatLng point = new LatLng(transaction.latitude, transaction.longitude);
             locations.computeIfAbsent(point, key -> new ArrayList<>()).add(transaction);
         }
         if (!locations.containsKey(selection)) selection = null;
-        String categoryLabel = category.isEmpty() ? getString(R.string.cash_map_all_categories) : category;
-        filterLabel.setText(getString(R.string.cash_map_filter_value, monthLabel.format(month.getTime()), categoryLabel));
         boolean hasPins = !locations.isEmpty();
         showMap(hasPins || locationMap);
         empty.setVisibility(hasPins ? View.GONE : View.VISIBLE);
@@ -299,7 +362,40 @@ public class SpendingMapActivity extends CashMapActivity {
     }
 
     private void openTransaction(Transaction transaction) {
-        startActivity(new Intent(this, FormActivity.class).putExtra("id", transaction.id));
+        TransactionDetailSheet.show(this, transaction, walletNames, new TransactionDetailSheet.Listener() {
+            @Override
+            public void onEdit(Transaction target) {
+                startActivity(new Intent(SpendingMapActivity.this, FormActivity.class)
+                        .putExtra("id", target.id));
+            }
+
+            @Override
+            public void onDelete(Transaction target) {
+                deleteTransaction(target);
+            }
+        });
+    }
+
+    private void deleteTransaction(Transaction transaction) {
+        if (userId == null || transaction == null) return;
+        final String activeUser = userId;
+        final long deleteId = transaction.id;
+        final String photoPath = transaction.photoPath;
+        AppExecutors.diskIO(() -> {
+            boolean ok = db.delete(activeUser, deleteId) == 1;
+            if (ok && photoPath != null && !photoPath.trim().isEmpty()) {
+                new File(photoPath).delete();
+            }
+            AppExecutors.mainThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (ok) {
+                    refresh();
+                    Snackbar.make(screen.root, "Transaksi dihapus", Snackbar.LENGTH_SHORT).show();
+                } else {
+                    Snackbar.make(screen.root, "Transaksi gagal dihapus", Snackbar.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void showFilters() {
@@ -385,14 +481,20 @@ public class SpendingMapActivity extends CashMapActivity {
     private boolean navigate(int id) {
         if (id == R.id.navMap) return true;
         if (id == R.id.navInsight) {
-            startActivity(new Intent(this, AnalysisActivity.class));
+            CashScreen.switchTab(this, new Intent(this, AnalysisActivity.class));
         } else {
-            startActivity(new Intent(this, MainActivity.class)
+            CashScreen.switchTab(this, new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(MainActivity.EXTRA_INSIGHT_DESTINATION, id));
         }
         finish();
         return false;
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        CashScreen.disableCloseTransition(this);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -402,10 +504,5 @@ public class SpendingMapActivity extends CashMapActivity {
         state.putParcelable("selection", selection);
         state.putBoolean("fit", fitOnLoad);
         state.putBoolean("locationMap", locationMap);
-    }
-
-    @Override protected void onDestroy() {
-        db.close();
-        super.onDestroy();
     }
 }

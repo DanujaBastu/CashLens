@@ -1,38 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.MoneyManager" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <item name="colorSecondary">@color/red</item>
-        <item name="colorSecondaryContainer">@color/accent_dark</item>
-        <item name="colorOnSecondaryContainer">@color/accent_light</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/text</item>
-        <item name="colorOutline">@color/text_dim</item>
-        <item name="android:colorBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.MoneyManager" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/emerald_midnight</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/emerald_ice</item>
+        <item name="colorOnPrimaryContainer">@color/emerald_deepest</item>
+        <item name="colorSecondary">@color/emerald_vibrant</item>
+        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorSecondaryContainer">@color/emerald_ice</item>
+        <item name="colorOnSecondaryContainer">@color/emerald_midnight</item>
+        <item name="colorTertiary">@color/emerald_mint</item>
+        <item name="colorOnTertiary">@color/emerald_deepest</item>
+        <item name="colorTertiaryContainer">@color/emerald_ice</item>
+        <item name="colorOnTertiaryContainer">@color/emerald_midnight</item>
+        <item name="colorSurface">@color/emerald_surface</item>
+        <item name="colorOnSurface">@color/emerald_deepest</item>
+        <item name="colorSurfaceVariant">@color/emerald_pill_neutral</item>
+        <item name="colorOnSurfaceVariant">@color/emerald_secondary</item>
+        <item name="colorSurfaceContainerLowest">@color/emerald_surface</item>
+        <item name="colorSurfaceContainerLow">@color/emerald_canvas</item>
+        <item name="colorSurfaceContainer">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainerHigh">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainerHighest">@color/emerald_pill_neutral</item>
+        <item name="colorOutline">@color/emerald_outline</item>
+        <item name="colorOutlineVariant">@color/emerald_outline</item>
+        <item name="colorError">@color/cash_danger_text</item>
+        <item name="colorOnError">@android:color/white</item>
+        <item name="colorErrorContainer">@color/cash_danger_bg</item>
+        <item name="colorOnErrorContainer">@color/cash_danger_text</item>
+        <item name="android:colorBackground">@color/emerald_canvas</item>
+        <item name="android:statusBarColor">@color/emerald_canvas</item>
+        <item name="android:navigationBarColor">@color/emerald_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:fontFamily">@font/cash_jakarta</item>
+        <item name="fontFamily">@font/cash_jakarta</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.CashLens.BottomSheetDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CashLens.AlertDialog</item>
     </style>
 
     <style name="Theme.MoneyManager.Starting.Base" parent="Theme.MoneyManager">
-        <item name="android:windowBackground">@color/cash_flow_forest</item>
-        <item name="android:statusBarColor">@color/cash_flow_forest</item>
-        <item name="android:navigationBarColor">@color/cash_flow_forest</item>
+        <item name="android:windowBackground">@color/emerald_midnight</item>
+        <item name="android:statusBarColor">@color/emerald_deepest</item>
+        <item name="android:navigationBarColor">@color/emerald_midnight</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>
 
     <style name="Theme.MoneyManager.Starting" parent="Theme.MoneyManager.Starting.Base" />
 
-    <style name="Widget.MoneyManager.Segment" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="backgroundTint">@color/segmented_background</item>
-        <item name="android:textColor">@color/segmented_text</item>
-        <item name="android:minHeight">48dp</item>
-        <item name="android:paddingStart">8dp</item>
-        <item name="android:paddingEnd">8dp</item>
+    <style name="ThemeOverlay.CashLens.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.CashLens.BottomSheet</item>
+        <item name="colorSurface">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainer">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainerLow">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainerHigh">@color/emerald_surface_soft</item>
+        <item name="colorPrimary">@color/emerald_midnight</item>
+        <item name="colorSecondaryContainer">@color/emerald_ice</item>
+        <item name="android:fontFamily">@font/cash_jakarta</item>
+        <item name="fontFamily">@font/cash_jakarta</item>
     </style>
 
-    <style name="Widget.MoneyManager.Back" parent="Widget.AppCompat.ImageButton">
-        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
-        <item name="android:contentDescription">Kembali</item>
-        <item name="android:src">@drawable/ic_back</item>
+    <style name="Widget.CashLens.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="ThemeOverlay.CashLens.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/emerald_surface_soft</item>
+        <item name="colorSurfaceContainerHigh">@color/emerald_surface_soft</item>
+        <item name="colorPrimary">@color/emerald_midnight</item>
+        <item name="colorOnSurface">@color/emerald_deepest</item>
+        <item name="colorOnSurfaceVariant">@color/emerald_secondary</item>
+        <item name="android:fontFamily">@font/cash_jakarta</item>
+        <item name="fontFamily">@font/cash_jakarta</item>
     </style>
 </resources>

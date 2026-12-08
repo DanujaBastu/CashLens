@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:layout_gravity="bottom"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/cash_navigation_background"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp">
+
+        <LinearLayout
+            android:id="@+id/navHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/cash_home"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/touch_target"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iconNavHome"
+                android:layout_width="44dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="3dp"
+                app:srcCompat="@drawable/ic_cash_home" />
+
+            <TextView
+                android:id="@+id/labelNavHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/cash_jakarta_medium"
+                android:maxLines="1"
+                android:text="@string/cash_home"
+                android:textColor="@color/cash_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/navHistory"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/cash_history"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/touch_target"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iconNavHistory"
+                android:layout_width="44dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="3dp"
+                app:srcCompat="@drawable/ic_cash_history" />
+
+            <TextView
+                android:id="@+id/labelNavHistory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/cash_jakarta_medium"
+                android:maxLines="1"
+                android:text="@string/cash_history"
+                android:textColor="@color/cash_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="68dp"
+            android:layout_height="1dp"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/navMap"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/cash_map"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/touch_target"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iconNavMap"
+                android:layout_width="44dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="3dp"
+                app:srcCompat="@drawable/ic_cash_map" />
+
+            <TextView
+                android:id="@+id/labelNavMap"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/cash_jakarta_medium"
+                android:maxLines="1"
+                android:text="@string/cash_map"
+                android:textColor="@color/cash_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/navInsight"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/cash_insight"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/touch_target"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iconNavInsight"
+                android:layout_width="44dp"
+                android:layout_height="28dp"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="3dp"
+                app:srcCompat="@drawable/ic_cash_insight" />
+
+            <TextView
+                android:id="@+id/labelNavInsight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/cash_jakarta_medium"
+                android:maxLines="1"
+                android:text="@string/cash_insight"
+                android:textColor="@color/cash_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabAdd"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal|top"
+        android:contentDescription="@string/cash_add"
+        app:backgroundTint="@color/cash_green"
+        app:borderWidth="0dp"
+        app:elevation="4dp"
+        app:fabCustomSize="56dp"
+        app:maxImageSize="24dp"
+        app:pressedTranslationZ="6dp"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+        app:srcCompat="@drawable/ic_cash_plus"
+        app:tint="@android:color/white" />
+</FrameLayout>

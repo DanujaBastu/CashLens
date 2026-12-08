@@ -5,8 +5,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
+        android:name=".CashLensApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/cash_brand"
@@ -24,9 +27,27 @@
         </activity>
 
         <activity
+            android:name=".AuthActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CashLens.Home"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="false"
             android:theme="@style/Theme.CashLens.Home" />
+
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CashLens.Home"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".TransferActivity"
+            android:exported="false"
+            android:theme="@style/Theme.CashLens.Home"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".BudgetActivity"
@@ -41,13 +62,17 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".AnalysisActivity" android:exported="false"
-            android:theme="@style/Theme.CashLens.Home" />
+            android:theme="@style/Theme.CashLens.Tab" />
 
         <activity android:name=".SpendingMapActivity" android:exported="false"
-            android:theme="@style/Theme.CashLens.Home" />
+            android:theme="@style/Theme.CashLens.Tab" />
 
         <activity android:name=".LocationPickerActivity" android:exported="false"
             android:theme="@style/Theme.CashLens.Home" android:windowSoftInputMode="adjustResize" />
+
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

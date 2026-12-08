@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="cash_flow_canvas">#F7F8F4</color>
-    <color name="cash_flow_forest">#164E3B</color>
-    <color name="cash_flow_ink">#172B24</color>
-    <color name="cash_flow_muted">#4D6257</color>
-    <color name="cash_flow_divider">#DCE5DD</color>
-    <color name="cash_flow_mint">#DDEEE2</color>
-    <color name="cash_flow_line">#74877A</color>
-    <color name="cash_flow_focus">#1C6079</color>
+    <color name="cash_flow_canvas">@color/cash_background</color>
+    <color name="cash_flow_forest">@color/cash_green</color>
+    <color name="cash_flow_ink">@color/cash_text</color>
+    <color name="cash_flow_muted">@color/cash_secondary</color>
+    <color name="cash_flow_divider">@color/cash_outline</color>
+    <color name="cash_flow_mint">@color/cash_mint</color>
+    <color name="cash_flow_line">#8DA096</color>
+    <color name="cash_flow_focus">@color/cash_green</color>
 
     <string name="cash_flow_back">Kembali</string>
     <string name="cash_flow_welcome_title">Lebih paham ke mana uangmu pergi.</string>

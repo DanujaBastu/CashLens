@@ -36,6 +36,30 @@ final class VoiceExpense {
     private static final Pattern TITLE_CONNECTORS = Pattern.compile(
             "^(?:buat|untuk)\\s+|(?:^|\\s+)(?:dan|atau|seharga|sebanyak|harganya)$",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXPLICIT_EXPENSE_PREFIX = Pattern.compile(
+            "^(?:(?:saya|aku|gue|gua|gw|tadi|barusan|baru|abis|habis|udah|sudah)\\b[\\s,]*)*"
+                    + "(?:pengeluaran|uang\\s+keluar|dana\\s+keluar)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXPLICIT_INCOME_PREFIX = Pattern.compile(
+            "^(?:(?:saya|aku|gue|gua|gw|tadi|barusan|baru|abis|habis|udah|sudah)\\b[\\s,]*)*"
+                    + "(?:pemasukan|pemasukkan|uang\\s+masuk|dana\\s+masuk|transfer\\s+masuk)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern EXPENSE_KEYWORDS = Pattern.compile(
+            "\\b(?:beli|membeli|bayar|membayar|beliin|bayarin|belanja|pesan|order|"
+                    + "buat\\s+beli|habis\\s+buat|ongkir|parkir|sewa|tagihan|cicilan)\\b"
+                    + "|(?<!uang\\s)\\bjajan\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern INCOME_KEYWORDS = Pattern.compile(
+            "\\b(?:pemasukan|pemasukkan|uang\\s+masuk|dana\\s+masuk|transfer\\s+masuk|"
+                    + "dapat|dapet|terima|diterima|gaji|gajian|bonus|thr|"
+                    + "uang\\s+saku|uang\\s+jajan\\s+dari|kiriman|dibayar|"
+                    + "jual|penjualan|profit|untung|cashback|refund|beasiswa|"
+                    + "honor|komisi|dividen|freelance|hadiah|nabung|setor)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern INCOME_TITLE_PREFIX = Pattern.compile(
+            "^(?:(?:pemasukan|pemasukkan|uang\\s+masuk|dana\\s+masuk|transfer\\s+masuk|"
+                    + "dapat|dapet|terima|diterima)\\b[\\s,:-]*)+",
+            Pattern.CASE_INSENSITIVE);
     private static final String SHOPPING_CATEGORY = "Belanja";
     private static final Map<String, Pattern> CATEGORY_WORDS = categoryWords();
     private static final Pattern SHOPPING = words("belanja");
@@ -43,11 +67,13 @@ final class VoiceExpense {
     final long amount;
     final String title;
     final String category;
+    final boolean income;
 
-    private VoiceExpense(long amount, String title, String category) {
+    private VoiceExpense(long amount, String title, String category, boolean income) {
         this.amount = amount;
         this.title = title;
         this.category = category;
+        this.income = income;
     }
 
     static VoiceExpense parse(String transcript) {
@@ -89,8 +115,19 @@ final class VoiceExpense {
             }
         }
         long amount = prices.size() == 1 ? prices.get(0).value : 0;
-        String title = titleWithoutPrices(transcript, prices);
-        return new VoiceExpense(amount, title, categoryFor(title));
+        boolean income = detectIncome(transcript);
+        String title = titleWithoutPrices(transcript, prices, income);
+        return new VoiceExpense(amount, title, categoryFor(title), income);
+    }
+
+    private static boolean detectIncome(String transcript) {
+        if (transcript == null) return false;
+        String clean = transcript.trim();
+        if (clean.isEmpty()) return false;
+        if (EXPLICIT_EXPENSE_PREFIX.matcher(clean).find()) return false;
+        if (EXPLICIT_INCOME_PREFIX.matcher(clean).find()) return true;
+        if (EXPENSE_KEYWORDS.matcher(clean).find()) return false;
+        return INCOME_KEYWORDS.matcher(clean).find();
     }
 
     private static long toRupiah(String number, String scale) {
@@ -137,7 +174,7 @@ final class VoiceExpense {
         return units < 0 ? 0 : hundreds + leading * 10 + units;
     }
 
-    private static String titleWithoutPrices(String transcript, List<AmountMatch> prices) {
+    private static String titleWithoutPrices(String transcript, List<AmountMatch> prices, boolean income) {
         StringBuilder result = new StringBuilder();
         int cursor = 0;
         for (AmountMatch price : prices) {
@@ -147,6 +184,13 @@ final class VoiceExpense {
         result.append(transcript.substring(cursor));
         String title = TITLE_EDGES.matcher(result).replaceAll("");
         title = INTRO.matcher(title).replaceFirst("");
+        if (income) {
+            String stripped = INCOME_TITLE_PREFIX.matcher(title).replaceFirst("");
+            stripped = TITLE_EDGES.matcher(stripped).replaceAll("");
+            if (!stripped.isEmpty()) {
+                title = stripped;
+            }
+        }
         title = TITLE_CONNECTORS.matcher(title).replaceAll("");
         title = TITLE_EDGES.matcher(title).replaceAll("").replaceAll("\\s+", " ");
         return title.isEmpty() ? "" : Character.toUpperCase(title.charAt(0)) + title.substring(1);

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- User Profile Header with Circular Initials Avatar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvAccountInitials"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/cash_circle_mint"
+            android:fontFamily="@font/cash_jakarta_bold"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:textColor="@color/emerald_midnight"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAccountName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:fontFamily="@font/cash_jakarta_bold"
+                android:maxLines="1"
+                android:textColor="@color/cash_text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/tvAccountSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/cash_jakarta"
+                android:maxLines="2"
+                android:textColor="@color/cash_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Security & Reminder Card -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        app:cardBackgroundColor="@color/cash_surface"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/cash_outline"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/cash_jakarta_semibold"
+                android:text="@string/cash_security_reminder_section"
+                android:textColor="@color/cash_green"
+                android:textSize="12sp" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchAppLock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/cash_jakarta_semibold"
+                android:minHeight="@dimen/touch_target"
+                android:text="@string/cash_app_lock_title"
+                android:textColor="@color/cash_text"
+                android:textSize="14sp"
+                app:thumbTint="@android:color/white"
+                app:trackTint="@color/cash_switch_track" />
+
+            <TextView
+                android:id="@+id/tvAppLockHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/cash_jakarta"
+                android:text="@string/cash_app_lock_desc"
+                android:textColor="@color/cash_secondary"
+                android:textSize="12sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="12dp"
+                android:background="@color/cash_outline" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/switchDailyReminder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/cash_jakarta_semibold"
+                android:minHeight="@dimen/touch_target"
+                android:text="@string/cash_reminder_title"
+                android:textColor="@color/cash_text"
+                android:textSize="14sp"
+                app:thumbTint="@android:color/white"
+                app:trackTint="@color/cash_switch_track" />
+
+            <TextView
+                android:id="@+id/tvReminderHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/cash_jakarta"
+                android:text="@string/cash_reminder_desc"
+                android:textColor="@color/cash_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Bottom Sheet Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCloseAccount"
+            style="@style/Widget.Material3.Button.UnelevatedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/cash_jakarta_semibold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/cash_account_close"
+            android:textAllCaps="false"
+            android:textColor="@color/cash_text"
+            android:textSize="14sp"
+            app:backgroundTint="@color/emerald_pill_neutral"
+            app:cornerRadius="14dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAccountAction"
+            style="@style/Widget.Material3.Button.UnelevatedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/cash_jakarta_semibold"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/cash_account_logout"
+            android:textAllCaps="false"
+            android:textColor="@color/cash_danger_text"
+            android:textSize="14sp"
+            app:backgroundTint="@color/cash_danger_bg"
+            app:cornerRadius="14dp" />
+    </LinearLayout>
+</LinearLayout>

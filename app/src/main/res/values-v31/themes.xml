@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MoneyManager.Starting" parent="Theme.MoneyManager.Starting.Base">
-        <item name="android:windowSplashScreenBackground">@color/cash_flow_forest</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/cash_intro_splash_logo</item>
+        <item name="android:windowSplashScreenBackground">@color/emerald_midnight</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_cashlens_logo</item>
     </style>
 </resources>
