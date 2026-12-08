@@ -70,6 +70,9 @@
     <string name="cash_show_balance">Tampilkan saldo</string>
     <string name="cash_quick_voice">Suara</string>
     <string name="cash_quick_manual">Catat</string>
+    <string name="cash_quick_income">Catat Pemasukan</string>
+    <string name="cash_quick_income_desc">Gaji, bonus, uang saku, atau sumber dana lain</string>
+    <string name="cash_proof_detail">Bukti transfer</string>
     <string name="cash_transaction_expense">- %1$s</string>
     <string name="cash_search_hint">Cari judul, toko, atau catatan…</string>
     <string name="cash_filter_all">Semua</string>

@@ -82,6 +82,7 @@ final class CashScreen {
     final AppCompatActivity context;
     final LinearLayout root;
     final LinearLayout header;
+    final TextView headerTitle;
     final LinearLayout body;
     final ScrollView scroll;
     final int green;
@@ -155,7 +156,10 @@ final class CashScreen {
             ViewCompat.setAccessibilityHeading(heading, true);
             heading.setPadding(dp(back != null ? 6 : 8), 0, 0, 0);
             header.addView(heading, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            headerTitle = heading;
             root.addView(header, size(MATCH, WRAP));
+        } else {
+            headerTitle = null;
         }
 
         scroll = new ScrollView(context);
@@ -230,6 +234,12 @@ final class CashScreen {
         }
     }
 
+    void setTitle(String title) {
+        if (headerTitle != null && title != null) {
+            headerTitle.setText(title);
+        }
+    }
+
     static int categoryIcon(String category) {
         if (category == null || category.isEmpty()) return R.drawable.ic_cash_receipt;
         switch (Transaction.displayCategory(category)) {
@@ -238,6 +248,12 @@ final class CashScreen {
             case "Belanja": return R.drawable.ic_cash_shopping;
             case "Pendidikan": return R.drawable.ic_cash_education;
             case "Kesehatan": return R.drawable.ic_cash_health;
+            case "Gaji": return R.drawable.ic_cash_money;
+            case "Bonus & THR": return R.drawable.ic_cash_saving;
+            case "Freelance & Usaha": return R.drawable.ic_cash_wallet;
+            case "Uang Saku": return R.drawable.ic_cash_ewallet;
+            case "Investasi & Dividen": return R.drawable.ic_cash_bank;
+            case "Hadiah & Cashback": return R.drawable.ic_cash_transfer;
             default: return R.drawable.ic_cash_receipt;
         }
     }
@@ -476,6 +492,10 @@ final class CashScreen {
     }
 
     void showCategoryFilterSheet(String selectedCategory, OnCategorySelected onSelect) {
+        showCategoryFilterSheet(Transaction.allCategories(), selectedCategory, onSelect);
+    }
+
+    void showCategoryFilterSheet(String[] categories, String selectedCategory, OnCategorySelected onSelect) {
         String current = selectedCategory == null ? "" : selectedCategory;
         ScrollView scroller = new ScrollView(context);
         scroller.setVerticalScrollBarEnabled(false);
@@ -488,9 +508,10 @@ final class CashScreen {
 
         final BottomSheetDialog[] holder = new BottomSheetDialog[1];
 
-        String[] options = new String[Transaction.CATEGORIES.length + 1];
+        String[] source = categories == null ? Transaction.allCategories() : categories;
+        String[] options = new String[source.length + 1];
         options[0] = "";
-        System.arraycopy(Transaction.CATEGORIES, 0, options, 1, Transaction.CATEGORIES.length);
+        System.arraycopy(source, 0, options, 1, source.length);
 
         for (int i = 0; i < options.length; i++) {
             final String value = options[i];

@@ -9,8 +9,43 @@ public class Transaction {
             "Makanan dan minuman", "Transportasi", "Belanja", "Pendidikan", "Hiburan",
             "Kesehatan", OTHER_CATEGORY
     };
+    static final String[] INCOME_CATEGORIES = {
+            "Gaji", "Bonus & THR", "Freelance & Usaha", "Uang Saku",
+            "Investasi & Dividen", "Hadiah & Cashback", OTHER_CATEGORY
+    };
+
+    static String[] categoriesFor(boolean income) {
+        return income ? INCOME_CATEGORIES : CATEGORIES;
+    }
+
+    static String[] allCategories() {
+        String[] all = new String[CATEGORIES.length + INCOME_CATEGORIES.length - 1];
+        int index = 0;
+        for (String category : CATEGORIES) {
+            if (!OTHER_CATEGORY.equals(category)) {
+                all[index++] = category;
+            }
+        }
+        for (String category : INCOME_CATEGORIES) {
+            if (!OTHER_CATEGORY.equals(category)) {
+                all[index++] = category;
+            }
+        }
+        all[index] = OTHER_CATEGORY;
+        return all;
+    }
+
+    static boolean isCategoryFor(String category, boolean income) {
+        if (category == null || category.trim().isEmpty()) return false;
+        String canonical = displayCategory(category.trim());
+        for (String candidate : categoriesFor(income)) {
+            if (candidate.equals(canonical)) return true;
+        }
+        return false;
+    }
 
     static String displayCategory(String category) {
+        if (category == null) return "";
         switch (category) {
             case "Makanan": return "Makanan dan minuman";
             case "Kebutuhan Rumah":

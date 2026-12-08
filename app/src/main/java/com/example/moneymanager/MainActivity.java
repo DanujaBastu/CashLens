@@ -211,6 +211,8 @@ public class MainActivity extends AppCompatActivity {
 
         View.OnClickListener manualEntry = v -> addTransaction.launch(new Intent(this, FormActivity.class));
         b.btnManual.setOnClickListener(manualEntry);
+        b.btnIncome.setOnClickListener(v -> addTransaction.launch(new Intent(this, FormActivity.class)
+                .putExtra(FormActivity.EXTRA_PRESELECT_INCOME, true)));
         b.btnScan.setOnClickListener(v -> addTransaction.launch(new Intent(this, FormActivity.class)
                 .putExtra(FormActivity.EXTRA_OPEN_RECEIPT, true)));
         b.btnVoice.setOnClickListener(v -> startVoiceEntry());
@@ -254,13 +256,23 @@ public class MainActivity extends AppCompatActivity {
     private void selectTypeFilter(int type) {
         if (filterType == type) return;
         filterType = type;
+        if (!filterCategory.isEmpty()) {
+            if (filterType == FILTER_EXPENSE && !Transaction.isCategoryFor(filterCategory, false)) {
+                filterCategory = "";
+            } else if (filterType == FILTER_INCOME && !Transaction.isCategoryFor(filterCategory, true)) {
+                filterCategory = "";
+            }
+        }
         updateHistoryFilterPillsUi();
         applyHistoryFilters();
     }
 
     private void openCategoryFilterSheet() {
         CashScreen helper = new CashScreen(this, null, null, true);
-        helper.showCategoryFilterSheet(filterCategory, selected -> {
+        String[] options = filterType == FILTER_INCOME
+                ? Transaction.INCOME_CATEGORIES
+                : (filterType == FILTER_EXPENSE ? Transaction.CATEGORIES : Transaction.allCategories());
+        helper.showCategoryFilterSheet(options, filterCategory, selected -> {
             filterCategory = selected == null ? "" : selected;
             updateHistoryFilterPillsUi();
             applyHistoryFilters();

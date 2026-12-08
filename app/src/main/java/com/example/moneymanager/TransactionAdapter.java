@@ -84,12 +84,14 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         String details = context.getString(R.string.cash_transaction_detail, primaryLabel, walletLabel);
         if (transaction.photoPath != null) {
             details = context.getString(R.string.cash_transaction_detail, details,
-                    context.getString(R.string.cash_receipt_detail));
+                    context.getString(transaction.income ? R.string.cash_proof_detail : R.string.cash_receipt_detail));
         }
         row.tvDetails.setText(details);
         row.tvDate.setText(displayDate(transaction.date));
 
-        row.categoryIcon.setImageResource(transaction.isTransfer ? R.drawable.ic_cash_transfer : iconFor(category));
+        row.categoryIcon.setImageResource(transaction.isTransfer
+                ? R.drawable.ic_cash_transfer
+                : CashScreen.categoryIcon(category));
         ImageViewCompat.setImageTintList(row.categoryIcon,
                 ColorStateList.valueOf(context.getColor(R.color.cash_green)));
         row.getRoot().setOnClickListener(v -> listener.onClick(transaction));
@@ -101,19 +103,6 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
                     .format(new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(storedDate));
         } catch (ParseException e) {
             return storedDate;
-        }
-    }
-
-    private static int iconFor(String category) {
-        switch (category) {
-            case "Makanan dan minuman":
-                return R.drawable.ic_cash_food;
-            case "Transportasi":
-                return R.drawable.ic_cash_transport;
-            case "Belanja":
-                return R.drawable.ic_cash_shopping;
-            default:
-                return R.drawable.ic_cash_receipt;
         }
     }
 

@@ -62,6 +62,7 @@ final class VoiceExpense {
             Pattern.CASE_INSENSITIVE);
     private static final String SHOPPING_CATEGORY = "Belanja";
     private static final Map<String, Pattern> CATEGORY_WORDS = categoryWords();
+    private static final Map<String, Pattern> INCOME_CATEGORY_WORDS = incomeCategoryWords();
     private static final Pattern SHOPPING = words("belanja");
 
     final long amount;
@@ -117,7 +118,7 @@ final class VoiceExpense {
         long amount = prices.size() == 1 ? prices.get(0).value : 0;
         boolean income = detectIncome(transcript);
         String title = titleWithoutPrices(transcript, prices, income);
-        return new VoiceExpense(amount, title, categoryFor(title), income);
+        return new VoiceExpense(amount, title, categoryFor(title, income), income);
     }
 
     private static boolean detectIncome(String transcript) {
@@ -213,14 +214,29 @@ final class VoiceExpense {
         return keywords;
     }
 
-    private static String categoryFor(String title) {
+    private static Map<String, Pattern> incomeCategoryWords() {
+        Map<String, Pattern> keywords = new HashMap<>();
+        keywords.put("Gaji", words("gaji|gajian|upah|honor"));
+        keywords.put("Bonus & THR", words("bonus|thr|insentif|tunjangan"));
+        keywords.put("Freelance & Usaha", words("freelance|proyek|project|klien|jual|penjualan|profit|untung|usaha|komisi|omzet"));
+        keywords.put("Uang Saku", words("uang\\s+saku|uang\\s+jajan|kiriman|beasiswa"));
+        keywords.put("Investasi & Dividen", words("dividen|investasi|saham|reksadana|bunga|deposito|kupon"));
+        keywords.put("Hadiah & Cashback", words("hadiah|cashback|refund|kado|angpao"));
+        return keywords;
+    }
+
+    private static String categoryFor(String title, boolean income) {
+        Map<String, Pattern> rules = income ? INCOME_CATEGORY_WORDS : CATEGORY_WORDS;
         String category = "";
-        for (Map.Entry<String, Pattern> rule : CATEGORY_WORDS.entrySet()) {
+        for (Map.Entry<String, Pattern> rule : rules.entrySet()) {
             if (!rule.getValue().matcher(title).find()) continue;
             if (!category.isEmpty()) return "";
             category = rule.getKey();
         }
-        return category.isEmpty() && SHOPPING.matcher(title).find() ? SHOPPING_CATEGORY : category;
+        if (!income && category.isEmpty() && SHOPPING.matcher(title).find()) {
+            return SHOPPING_CATEGORY;
+        }
+        return category;
     }
 
     private static final class AmountMatch {

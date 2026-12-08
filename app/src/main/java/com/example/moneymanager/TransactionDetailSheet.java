@@ -113,7 +113,8 @@ final class TransactionDetailSheet {
                 resolveWalletName(activity, transaction, walletNames), hasRow);
 
         if (transaction.store != null && !transaction.store.trim().isEmpty()) {
-            hasRow = addDetailRow(screen, detailCard, "Toko", transaction.store.trim(), hasRow);
+            String sourceLabel = transaction.income ? "Sumber / Pengirim" : "Toko";
+            hasRow = addDetailRow(screen, detailCard, sourceLabel, transaction.store.trim(), hasRow);
         }
         if (transaction.notes != null && !transaction.notes.trim().isEmpty()) {
             hasRow = addDetailRow(screen, detailCard, "Catatan", transaction.notes.trim(), hasRow);
@@ -124,12 +125,13 @@ final class TransactionDetailSheet {
         }
         content.addView(detailCard, screen.size(MATCH, WRAP));
 
-        // Optional receipt thumbnail
+        // Optional receipt / transfer proof thumbnail
         if (transaction.photoPath != null && !transaction.photoPath.trim().isEmpty()) {
             File photoFile = new File(transaction.photoPath);
             if (photoFile.exists()) {
                 screen.space(content, 14);
-                content.addView(screen.text("Foto struk", 12, screen.muted, true), screen.size(MATCH, WRAP));
+                String attachmentTitle = transaction.income ? "Bukti transfer" : "Foto struk";
+                content.addView(screen.text(attachmentTitle, 12, screen.muted, true), screen.size(MATCH, WRAP));
                 screen.space(content, 6);
 
                 MaterialCardView photoCard = new MaterialCardView(activity);
@@ -143,7 +145,8 @@ final class TransactionDetailSheet {
                 receiptImage.setAdjustViewBounds(true);
                 receiptImage.setMaxHeight(screen.dp(200));
                 receiptImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                receiptImage.setContentDescription("Foto struk transaksi");
+                receiptImage.setContentDescription(transaction.income
+                        ? "Bukti transfer transaksi" : "Foto struk transaksi");
                 photoCard.addView(receiptImage, new MaterialCardView.LayoutParams(MATCH, WRAP));
                 content.addView(photoCard, screen.size(MATCH, WRAP));
 
@@ -183,8 +186,10 @@ final class TransactionDetailSheet {
                 () -> {
                     if (sheetHolder[0] != null) sheetHolder[0].dismiss();
                     screen.showConfirmSheet(
-                            "Hapus transaksi?",
-                            "Data transaksi dan foto struk akan dihapus permanen.",
+                            transaction.income ? "Hapus pemasukan?" : "Hapus transaksi?",
+                            transaction.income
+                                    ? "Data pemasukan dan bukti transfer akan dihapus permanen."
+                                    : "Data transaksi dan foto struk akan dihapus permanen.",
                             "Hapus",
                             true,
                             () -> listener.onDelete(transaction));
@@ -211,7 +216,7 @@ final class TransactionDetailSheet {
         LinearLayout row = screen.horizontal();
         row.setGravity(Gravity.TOP);
         TextView keyView = screen.text(label, 13, screen.muted, false);
-        row.addView(keyView, new LinearLayout.LayoutParams(screen.dp(92), WRAP));
+        row.addView(keyView, new LinearLayout.LayoutParams(screen.dp(116), WRAP));
 
         TextView valView = screen.text(value, 14, screen.ink, true);
         valView.setGravity(Gravity.END);

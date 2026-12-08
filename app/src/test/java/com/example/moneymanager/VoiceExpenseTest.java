@@ -109,6 +109,7 @@ public class VoiceExpenseTest {
         assertTrue(result.income);
         assertEquals(5_000_000L, result.amount);
         assertEquals("Gaji", result.title);
+        assertEquals("Gaji", result.category);
     }
 
     @Test
@@ -117,6 +118,7 @@ public class VoiceExpenseTest {
         assertTrue(result.income);
         assertEquals(750_000L, result.amount);
         assertEquals("Freelance desain", result.title);
+        assertEquals("Freelance & Usaha", result.category);
     }
 
     @Test
@@ -125,6 +127,7 @@ public class VoiceExpenseTest {
         assertTrue(result.income);
         assertEquals(150_000L, result.amount);
         assertEquals("Uang saku", result.title);
+        assertEquals("Uang Saku", result.category);
     }
 
     @Test

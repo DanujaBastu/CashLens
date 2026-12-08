@@ -69,7 +69,8 @@ public class FormActivity extends AppCompatActivity {
     private DBHelper db;
     private String userId;
     private long id;
-    private String category = "";
+    private String expenseCategory = "";
+    private String incomeCategory = "";
     private String originalCategory = "";
     private TransactionLocation location = new TransactionLocation("", null, null);
     private String photoPath;
@@ -91,6 +92,10 @@ public class FormActivity extends AppCompatActivity {
     private MaterialButtonToggleGroup typeGroup;
     private MaterialButton expenseButton;
     private MaterialButton incomeButton;
+    private MaterialButton example;
+
+    // Expense form views
+    private LinearLayout expenseContainer;
     private CashScreen.Field amount;
     private CashScreen.Field title;
     private CashScreen.Field store;
@@ -103,10 +108,26 @@ public class FormActivity extends AppCompatActivity {
     private TextView locationLabel;
     private TextView detailsLocationLabel;
     private LinearLayout categoryButton;
-    private MaterialButton example;
     private ImageView receiptView;
     private TextView formReceiptStatus;
     private TextView detailsReceiptStatus;
+
+    // Income form views (dedicated 1-page form)
+    private LinearLayout incomeContainer;
+    private CashScreen.Field incomeAmount;
+    private CashScreen.Field incomeTitle;
+    private CashScreen.Field incomeSource;
+    private CashScreen.Field incomeNotes;
+    private TextView incomeCategoryLabel;
+    private TextView incomeCategoryHelp;
+    private LinearLayout incomeCategoryButton;
+    private ImageView incomeWalletIcon;
+    private TextView incomeWalletTitle;
+    private TextView incomeWalletDetail;
+    private TextView incomeDateLabel;
+    private ImageView incomeProofView;
+    private MaterialButton incomeRemoveProofButton;
+
     private String page = "form";
 
     private final ActivityResultLauncher<Uri> takePicture =
@@ -148,7 +169,11 @@ public class FormActivity extends AppCompatActivity {
             @Override public void handleOnBackPressed() { back(); }
         });
         boolean needExisting = id != -1 && (state == null || !state.getBoolean("loaded", false));
-        CashScreen loading = new CashScreen(this, id == -1 ? "Tambah transaksi" : "Edit transaksi", this::finish);
+        boolean preselectIncome = getIntent().getBooleanExtra(EXTRA_PRESELECT_INCOME, false);
+        String loadingTitle = id != -1
+                ? "Edit transaksi"
+                : (preselectIncome ? "Tambah pemasukan" : "Tambah pengeluaran");
+        CashScreen loading = new CashScreen(this, loadingTitle, this::finish);
         setContentView(loading.root);
         final long transactionId = id;
         final String activeUser = userId;
@@ -183,8 +208,13 @@ public class FormActivity extends AppCompatActivity {
             }
             income = existing.income;
             isTransfer = existing.isTransfer;
-            originalCategory = existing.category;
-            category = Transaction.displayCategory(originalCategory);
+            originalCategory = existing.category == null ? "" : existing.category;
+            String displayCat = Transaction.displayCategory(originalCategory);
+            if (income) {
+                incomeCategory = displayCat;
+            } else {
+                expenseCategory = displayCat;
+            }
             location = new TransactionLocation(existing.location, existing.latitude, existing.longitude);
             photoPath = existing.photoPath;
             originalPhoto = photoPath;
@@ -216,7 +246,12 @@ public class FormActivity extends AppCompatActivity {
             title.input.setText(state.getString("title", ""));
             store.input.setText(state.getString("store", ""));
             notes.input.setText(state.getString("notes", ""));
-            category = state.getString("category", "");
+            expenseCategory = state.getString("expenseCategory", state.getString("category", ""));
+            incomeAmount.input.setText(state.getString("incomeAmount", ""));
+            incomeTitle.input.setText(state.getString("incomeTitle", ""));
+            incomeSource.input.setText(state.getString("incomeSource", ""));
+            incomeNotes.input.setText(state.getString("incomeNotes", ""));
+            incomeCategory = state.getString("incomeCategory", "");
             location = TransactionLocation.from(state);
             selectedWalletId = state.getLong("walletId", selectedWalletId);
             manualWalletSelected = state.getBoolean("manualWalletSelected", id != -1);
@@ -232,7 +267,9 @@ public class FormActivity extends AppCompatActivity {
             if (state.getBoolean("exampleUsed") && example != null) example.setVisibility(View.GONE);
             updateTypeSelection();
         } else if (existing == null) {
-            applyCategoryAutoRoute();
+            if (!income) applyCategoryAutoRoute();
+            updateTypeSelection();
+        } else {
             updateTypeSelection();
         }
         if (findWallet(selectedWalletId) == null && !wallets.isEmpty()) {
@@ -240,16 +277,19 @@ public class FormActivity extends AppCompatActivity {
             autoRoutedWallet = false;
         }
         updateAutoRouteHints();
+        if (income && "details".equals(page)) {
+            page = "form";
+        }
         switch (page) {
             case "category": showCategories(); break;
             case "date": showDate(); break;
             case "details": showDetails(); break;
             default: showForm();
         }
-        if (state != null && photoPath != null && photoPath.equals(state.getString("ocrPhoto"))) {
+        if (!income && state != null && photoPath != null && photoPath.equals(state.getString("ocrPhoto"))) {
             scanReceipt(photoPath);
         }
-        if (state == null && existing == null && getIntent().getBooleanExtra(EXTRA_OPEN_RECEIPT, false)) {
+        if (state == null && existing == null && !income && getIntent().getBooleanExtra(EXTRA_OPEN_RECEIPT, false)) {
             chooseReceiptPhoto();
         }
     }
@@ -267,7 +307,12 @@ public class FormActivity extends AppCompatActivity {
         state.putString("title", title.value());
         state.putString("store", store.value());
         state.putString("notes", notes.value());
-        state.putString("category", category);
+        state.putString("expenseCategory", expenseCategory);
+        state.putString("incomeAmount", incomeAmount.value());
+        state.putString("incomeTitle", incomeTitle.value());
+        state.putString("incomeSource", incomeSource.value());
+        state.putString("incomeNotes", incomeNotes.value());
+        state.putString("incomeCategory", incomeCategory);
         state.putAll(location.toBundle());
         state.putLong("walletId", selectedWalletId);
         state.putBoolean("manualWalletSelected", manualWalletSelected);
@@ -292,7 +337,66 @@ public class FormActivity extends AppCompatActivity {
     }
 
     private void buildForm(boolean isEdit, Transaction existing) {
-        form = new CashScreen(this, isEdit ? "Edit transaksi" : "Tambah transaksi", this::back);
+        form = new CashScreen(this, headerTitleFor(isEdit, income), this::back);
+
+        TextView typeLabel = form.text("Jenis transaksi", 12, form.muted, true);
+        form.body.addView(typeLabel);
+        form.space(form.body, 4);
+        addTransactionTypeToggle(form, typeLabel);
+        form.space(form.body, 14);
+
+        expenseContainer = buildExpenseSection();
+        incomeContainer = buildIncomeSection(isEdit);
+        form.body.addView(expenseContainer, form.size(MATCH, WRAP));
+        form.body.addView(incomeContainer, form.size(MATCH, WRAP));
+
+        if (!isEdit) {
+            example = form.addHeaderAction("Isi contoh", this::fillExample);
+        }
+
+        if (existing != null) {
+            String resolvedTitle = existing.title != null && !existing.title.isEmpty()
+                    ? existing.title
+                    : (existing.notes != null && !existing.notes.isEmpty()
+                            ? existing.notes
+                            : Transaction.displayCategory(originalCategory));
+            if (existing.income) {
+                incomeAmount.input.setText(Long.toString(existing.amount));
+                incomeTitle.input.setText(resolvedTitle);
+                incomeSource.input.setText(existing.store == null ? "" : existing.store);
+                incomeNotes.input.setText(existing.notes == null ? "" : existing.notes);
+            } else {
+                amount.input.setText(Long.toString(existing.amount));
+                title.input.setText(resolvedTitle);
+                store.input.setText(existing.store == null ? "" : existing.store);
+                notes.input.setText(existing.notes == null ? "" : existing.notes);
+            }
+        } else if (!isEdit) {
+            Intent input = getIntent();
+            long preAmount = input.hasExtra(EXTRA_AMOUNT) ? input.getLongExtra(EXTRA_AMOUNT, 0) : 0;
+            String preTitle = input.getStringExtra(EXTRA_TITLE);
+            String suggestedCategory = input.getStringExtra(EXTRA_CATEGORY);
+            String preNotes = input.getStringExtra(EXTRA_NOTES);
+            if (income) {
+                if (preAmount > 0) incomeAmount.amount(preAmount);
+                if (preTitle != null) incomeTitle.input.setText(preTitle);
+                if (suggestedCategory != null && !suggestedCategory.isEmpty()) {
+                    incomeCategory = suggestedCategory;
+                }
+                if (preNotes != null) incomeNotes.input.setText(preNotes);
+            } else {
+                if (preAmount > 0) amount.amount(preAmount);
+                if (preTitle != null) title.input.setText(preTitle);
+                if (suggestedCategory != null && !suggestedCategory.isEmpty()) {
+                    expenseCategory = suggestedCategory;
+                }
+                if (preNotes != null) notes.input.setText(preNotes);
+            }
+        }
+    }
+
+    private LinearLayout buildExpenseSection() {
+        LinearLayout section = form.column();
         amount = form.currency("Jumlah pengeluaran", "Masukkan jumlah dalam rupiah");
         title = form.field("Judul transaksi", "Contoh: Makan siang", "", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
@@ -301,72 +405,174 @@ public class FormActivity extends AppCompatActivity {
         notes = form.field("Catatan (opsional)", "Tambahkan catatan", "", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
 
-        TextView typeLabel = form.text("Jenis transaksi", 12, form.muted, true);
-        form.body.addView(typeLabel);
-        form.space(form.body, 4);
-        addTransactionTypeToggle(form, typeLabel);
-        form.space(form.body, 14);
-        form.body.addView(amount.group);
-        formReceiptStatus = addReceiptStatus(form);
-        form.space(form.body, 8);
-        form.body.addView(title.group);
-        form.space(form.body, 14);
+        section.addView(amount.group);
+        formReceiptStatus = addReceiptStatus(form, section);
+        form.space(section, 8);
+        section.addView(title.group);
+        form.space(section, 14);
+
         categoryLabel = form.text("Kategori", 12, form.muted, true);
-        form.body.addView(categoryLabel);
+        section.addView(categoryLabel);
         categoryButton = picker(form, "Pilih kategori", R.drawable.ic_cash_categories, this::showCategories);
-        form.body.addView(categoryButton);
-        categoryHelp = form.text("Pilih kategori transaksi", 12, form.muted, true);
+        section.addView(categoryButton);
+        categoryHelp = form.text("Pilih kategori pengeluaran", 12, form.muted, true);
         categoryHelp.setPadding(0, form.dp(3), 0, 0);
         categoryHelp.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        form.body.addView(categoryHelp);
+        section.addView(categoryHelp);
         formAutoRouteHint = form.text("", 12, form.vibrant, true);
         formAutoRouteHint.setPadding(0, form.dp(3), 0, 0);
         formAutoRouteHint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         formAutoRouteHint.setVisibility(View.GONE);
-        form.body.addView(formAutoRouteHint, form.size(MATCH, WRAP));
-        form.space(form.body, 8);
-        form.body.addView(form.text("Tanggal", 12, form.muted, true));
+        section.addView(formAutoRouteHint, form.size(MATCH, WRAP));
+
+        form.space(section, 8);
+        section.addView(form.text("Tanggal", 12, form.muted, true));
         LinearLayout dateButton = picker(form, "", R.drawable.ic_cash_calendar, () -> {
             dateDraft.setTimeInMillis(date.getTimeInMillis());
             showDate();
         });
         dateLabel = (TextView) dateButton.getChildAt(1);
-        form.body.addView(dateButton);
-        form.body.addView(form.text("Gunakan tanggal transaksi", 12, form.muted, true));
-        form.space(form.body, 8);
-        form.body.addView(store.group);
-        form.space(form.body, 8);
-        form.body.addView(notes.group);
-        form.space(form.body, 10);
+        section.addView(dateButton);
+        section.addView(form.text("Gunakan tanggal transaksi", 12, form.muted, true));
+        form.space(section, 8);
+        section.addView(store.group);
+        form.space(section, 8);
+        section.addView(notes.group);
+        form.space(section, 10);
+
         LinearLayout locationRow = form.row("Lokasi transaksi", "Opsional · pilih atau lewati",
                 R.drawable.ic_cash_map, this::editLocation);
         locationRow.setMinimumHeight(form.dp(48));
         locationLabel = (TextView) ((LinearLayout) locationRow.getChildAt(1)).getChildAt(1);
-        form.body.addView(locationRow);
+        section.addView(locationRow);
 
-        if (!isEdit) {
-            example = form.addHeaderAction("Isi contoh", this::fillExample);
-        }
         MaterialButton next = form.button("Lanjut", true, () -> {
-            if (validate() > 0) showDetails();
+            if (validateExpense() > 0) showDetails();
         });
-        form.inlineFooter(next, 24, 24);
+        LinearLayout.LayoutParams nextParams = form.size(MATCH, WRAP);
+        nextParams.topMargin = form.dp(24);
+        nextParams.bottomMargin = form.dp(24);
+        section.addView(next, nextParams);
+        return section;
+    }
 
-        if (existing != null) {
-            amount.input.setText(Long.toString(existing.amount));
-            title.input.setText(existing.title.isEmpty()
-                    ? (existing.notes.isEmpty() ? category : existing.notes) : existing.title);
-            store.input.setText(existing.store);
-            notes.input.setText(existing.notes);
-        } else if (!isEdit) {
-            Intent input = getIntent();
-            if (input.hasExtra(EXTRA_AMOUNT)) amount.amount(input.getLongExtra(EXTRA_AMOUNT, 0));
-            title.input.setText(input.getStringExtra(EXTRA_TITLE));
-            String suggestedCategory = input.getStringExtra(EXTRA_CATEGORY);
-            if (suggestedCategory != null) category = suggestedCategory;
-            notes.input.setText(input.getStringExtra(EXTRA_NOTES));
+    private LinearLayout buildIncomeSection(boolean isEdit) {
+        LinearLayout section = form.column();
+
+        incomeAmount = form.currency("Jumlah pemasukan", "Masukkan nominal uang masuk");
+        incomeAmount.input.setTextColor(form.incomeText);
+
+        incomeTitle = form.field("Judul pemasukan", "Contoh: Gaji bulan Desember", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
+        incomeSource = form.field("Sumber / Pengirim (opsional)", "Contoh: PT Maju Jaya, Klien, Orang tua", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, 16);
+        incomeNotes = form.field("Catatan (opsional)", "Contoh: Transfer gaji bulanan atau bonus proyek", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 16);
+
+        section.addView(incomeAmount.group);
+        form.space(section, 8);
+        section.addView(incomeTitle.group);
+        form.space(section, 14);
+
+        incomeCategoryLabel = form.text("Kategori pemasukan", 12, form.muted, true);
+        section.addView(incomeCategoryLabel);
+        incomeCategoryButton = picker(form, "Pilih kategori pemasukan", R.drawable.ic_cash_money, this::showCategories);
+        section.addView(incomeCategoryButton);
+        incomeCategoryHelp = form.text("Pilih kategori sumber pemasukan", 12, form.muted, true);
+        incomeCategoryHelp.setPadding(0, form.dp(3), 0, 0);
+        incomeCategoryHelp.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        section.addView(incomeCategoryHelp);
+
+        form.space(section, 14);
+        TextView walletLabel = form.text("Masuk ke kantong", 12, form.muted, true);
+        section.addView(walletLabel);
+        form.space(section, 4);
+        LinearLayout walletRow = form.row("Pilih kantong", "", R.drawable.ic_cash_wallet, () -> {
+            if (wallets.isEmpty()) {
+                Toast.makeText(this, "Belum ada kantong tersedia", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            form.showWalletPickerSheet("Masuk ke kantong", wallets, selectedWalletId, picked -> {
+                selectedWalletId = picked.id;
+                manualWalletSelected = true;
+                autoRoutedWallet = false;
+                updateIncomeWalletRow();
+            });
+        });
+        walletRow.setId(View.generateViewId());
+        walletLabel.setLabelFor(walletRow.getId());
+        incomeWalletIcon = (ImageView) walletRow.getChildAt(0);
+        LinearLayout walletLabels = (LinearLayout) walletRow.getChildAt(1);
+        incomeWalletTitle = (TextView) walletLabels.getChildAt(0);
+        incomeWalletDetail = (TextView) walletLabels.getChildAt(1);
+        section.addView(walletRow, form.size(MATCH, WRAP));
+
+        form.space(section, 14);
+        section.addView(form.text("Tanggal diterima", 12, form.muted, true));
+        LinearLayout incomeDateButton = picker(form, "", R.drawable.ic_cash_calendar, () -> {
+            dateDraft.setTimeInMillis(date.getTimeInMillis());
+            showDate();
+        });
+        incomeDateLabel = (TextView) incomeDateButton.getChildAt(1);
+        section.addView(incomeDateButton);
+        section.addView(form.text("Gunakan tanggal pemasukan diterima", 12, form.muted, true));
+
+        form.space(section, 12);
+        section.addView(incomeSource.group);
+        form.space(section, 8);
+        section.addView(incomeNotes.group);
+        form.space(section, 12);
+
+        section.addView(form.row("Bukti transfer", "Opsional · kamera atau galeri",
+                R.drawable.ic_cash_receipt, this::chooseReceiptPhoto), form.size(MATCH, WRAP));
+        incomeProofView = new ImageView(this);
+        incomeProofView.setAdjustViewBounds(true);
+        incomeProofView.setMaxHeight(form.dp(220));
+        incomeProofView.setContentDescription("Bukti transfer");
+        LinearLayout.LayoutParams proofParams = form.size(MATCH, WRAP);
+        proofParams.topMargin = form.dp(8);
+        section.addView(incomeProofView, proofParams);
+
+        incomeRemoveProofButton = form.softPillButton(
+                "Hapus lampiran",
+                form.pillNeutral,
+                form.ink,
+                this::removeIncomeProof);
+        LinearLayout.LayoutParams removeParams = form.size(MATCH, WRAP);
+        removeParams.topMargin = form.dp(8);
+        incomeRemoveProofButton.setVisibility(View.GONE);
+        section.addView(incomeRemoveProofButton, removeParams);
+
+        LinearLayout actions = form.column();
+        actions.addView(
+                form.button(isEdit ? "Simpan perubahan" : "Simpan pemasukan", true, this::save),
+                form.size(MATCH, WRAP));
+        if (isEdit) {
+            form.space(actions, 8);
+            MaterialButton delete = form.softPillButton(
+                    "Hapus",
+                    form.dangerBg,
+                    form.dangerText,
+                    () -> form.showConfirmSheet(
+                            "Hapus pemasukan?",
+                            "Data pemasukan dan bukti transfer akan dihapus permanen.",
+                            "Hapus",
+                            true,
+                            this::delete));
+            actions.addView(delete, form.size(MATCH, WRAP));
         }
-        updateAmountLabel();
+        LinearLayout.LayoutParams actionParams = form.size(MATCH, WRAP);
+        actionParams.topMargin = form.dp(24);
+        actionParams.bottomMargin = form.dp(24);
+        section.addView(actions, actionParams);
+        return section;
+    }
+
+    private String headerTitleFor(boolean isEdit, boolean isIncome) {
+        if (isEdit) {
+            return isIncome ? "Edit pemasukan" : "Edit pengeluaran";
+        }
+        return isIncome ? "Tambah pemasukan" : "Tambah pengeluaran";
     }
 
     private void addTransactionTypeToggle(CashScreen screen, TextView label) {
@@ -388,26 +594,118 @@ public class FormActivity extends AppCompatActivity {
         }
         typeGroup.check(income ? incomeButton.getId() : expenseButton.getId());
         typeGroup.addOnButtonCheckedListener((buttons, checkedId, checked) -> {
-            if (checked) {
-                income = checkedId == incomeButton.getId();
-                updateAmountLabel();
+            if (!checked) return;
+            boolean nextIncome = checkedId == incomeButton.getId();
+            if (nextIncome != income) {
+                carryOverAmountIfEmpty(income, nextIncome);
+                income = nextIncome;
+                if (!income) {
+                    applyCategoryAutoRoute();
+                } else {
+                    autoRoutedWallet = false;
+                }
+                updateTypeSelection();
             }
         });
         screen.body.addView(typeGroup, screen.size(MATCH, WRAP));
     }
 
-    private void updateTypeSelection() {
-        if (typeGroup != null) {
-            typeGroup.check(income ? incomeButton.getId() : expenseButton.getId());
+    private void carryOverAmountIfEmpty(boolean fromIncome, boolean toIncome) {
+        if (amount == null || incomeAmount == null) return;
+        CashScreen.Field source = fromIncome ? incomeAmount : amount;
+        CashScreen.Field target = toIncome ? incomeAmount : amount;
+        String sourceDigits = CashScreen.digits(source.value());
+        String targetDigits = CashScreen.digits(target.value());
+        if (!sourceDigits.isEmpty() && targetDigits.isEmpty()) {
+            target.input.setText(sourceDigits);
         }
-        updateAmountLabel();
     }
 
-    private void updateAmountLabel() {
-        if (amount == null) return;
-        String label = income ? "Jumlah pemasukan" : "Jumlah pengeluaran";
-        amount.label.setText(label);
-        amount.input.setContentDescription(label);
+    private void updateTypeSelection() {
+        if (typeGroup != null) {
+            int expectedId = income ? incomeButton.getId() : expenseButton.getId();
+            if (typeGroup.getCheckedButtonId() != expectedId) {
+                typeGroup.check(expectedId);
+            }
+        }
+        if (form != null) {
+            form.setTitle(headerTitleFor(id != -1, income));
+        }
+        if (expenseContainer != null) {
+            expenseContainer.setVisibility(income ? View.GONE : View.VISIBLE);
+        }
+        if (incomeContainer != null) {
+            incomeContainer.setVisibility(income ? View.VISIBLE : View.GONE);
+        }
+        updateIncomeWalletRow();
+        updateCategoryPickerUi();
+        if (income) {
+            showPhoto(incomeProofView);
+            updateIncomeRemoveProofVisibility();
+        } else {
+            showReceiptStatus(formReceiptStatus, false);
+        }
+    }
+
+    private void updateCategoryPickerUi() {
+        if (categoryButton != null) {
+            ImageView icon = (ImageView) categoryButton.getChildAt(0);
+            TextView label = (TextView) categoryButton.getChildAt(1);
+            icon.setImageResource(expenseCategory.isEmpty()
+                    ? R.drawable.ic_cash_categories
+                    : CashScreen.categoryIcon(expenseCategory));
+            label.setText(expenseCategory.isEmpty() ? "Pilih kategori" : expenseCategory);
+        }
+        if (incomeCategoryButton != null) {
+            ImageView icon = (ImageView) incomeCategoryButton.getChildAt(0);
+            TextView label = (TextView) incomeCategoryButton.getChildAt(1);
+            icon.setImageResource(incomeCategory.isEmpty()
+                    ? R.drawable.ic_cash_money
+                    : CashScreen.categoryIcon(incomeCategory));
+            label.setText(incomeCategory.isEmpty() ? "Pilih kategori pemasukan" : incomeCategory);
+        }
+    }
+
+    private void updateIncomeWalletRow() {
+        if (incomeWalletTitle == null) return;
+        Wallet active = findWallet(selectedWalletId);
+        if (active == null && !wallets.isEmpty()) {
+            active = wallets.get(0);
+            selectedWalletId = active.id;
+        }
+        if (active != null) {
+            if (incomeWalletIcon != null) {
+                incomeWalletIcon.setImageResource(CashScreen.walletIcon(active));
+            }
+            incomeWalletTitle.setText(active.name);
+            if (incomeWalletDetail != null) {
+                incomeWalletDetail.setText("Saldo · " + Transaction.rupiah(active.balance));
+                incomeWalletDetail.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (incomeWalletIcon != null) {
+                incomeWalletIcon.setImageResource(R.drawable.ic_cash_wallet);
+            }
+            incomeWalletTitle.setText("Pilih kantong");
+            if (incomeWalletDetail != null) {
+                incomeWalletDetail.setText("Belum ada kantong aktif");
+                incomeWalletDetail.setVisibility(View.VISIBLE);
+            }
+        }
+    }
+
+    private void updateIncomeRemoveProofVisibility() {
+        if (incomeRemoveProofButton == null) return;
+        boolean hasPhoto = photoPath != null && new File(photoPath).exists();
+        incomeRemoveProofButton.setVisibility(hasPhoto ? View.VISIBLE : View.GONE);
+    }
+
+    private void removeIncomeProof() {
+        replacePhoto(null);
+        receiptTotal = 0;
+        receiptScanFailed = false;
+        showPhoto(incomeProofView);
+        updateIncomeRemoveProofVisibility();
     }
 
     private LinearLayout picker(CashScreen screen, String value, int icon, Runnable action) {
@@ -429,25 +727,41 @@ public class FormActivity extends AppCompatActivity {
 
     private void showForm() {
         page = "form";
-        ((TextView) categoryButton.getChildAt(1)).setText(category.isEmpty() ? "Pilih kategori" : category);
-        dateLabel.setText(visibleDate.format(date.getTime()));
+        updateCategoryPickerUi();
+        String formattedDate = visibleDate.format(date.getTime());
+        if (dateLabel != null) dateLabel.setText(formattedDate);
+        if (incomeDateLabel != null) incomeDateLabel.setText(formattedDate);
         updateLocationLabels();
         updateAutoRouteHints();
+        updateIncomeWalletRow();
         setContentView(form.root);
-        showReceiptStatus(formReceiptStatus, false);
+        if (income) {
+            showPhoto(incomeProofView);
+            updateIncomeRemoveProofVisibility();
+        } else {
+            showReceiptStatus(formReceiptStatus, false);
+        }
         form.root.requestFocus();
     }
 
     private void showCategories() {
         hideKeyboard();
         page = "category";
-        CashScreen screen = new CashScreen(this, "Pilih kategori", this::back);
+        String screenTitle = income ? "Pilih kategori pemasukan" : "Pilih kategori pengeluaran";
+        String rowSubtitle = income ? "Kategori pemasukan" : "Kategori pengeluaran";
+        String[] options = Transaction.categoriesFor(income);
+        CashScreen screen = new CashScreen(this, screenTitle, this::back);
         screen.space(screen.body, 10);
-        for (String value : Transaction.CATEGORIES) {
-            screen.body.addView(screen.row(value, "Pilih kategori", R.drawable.ic_cash_categories, () -> {
-                category = value;
-                setCategoryError(false);
-                applyCategoryAutoRoute();
+        for (String value : options) {
+            screen.body.addView(screen.row(value, rowSubtitle, CashScreen.categoryIcon(value), () -> {
+                if (income) {
+                    incomeCategory = value;
+                    setIncomeCategoryError(false);
+                } else {
+                    expenseCategory = value;
+                    setExpenseCategoryError(false);
+                    applyCategoryAutoRoute();
+                }
                 showForm();
             }), screen.size(MATCH, WRAP));
             screen.space(screen.body, 5);
@@ -459,7 +773,9 @@ public class FormActivity extends AppCompatActivity {
         hideKeyboard();
         page = "date";
         CashScreen screen = new CashScreen(this, "Pilih tanggal", this::back);
-        screen.body.addView(screen.text("Gunakan tanggal ketika transaksi terjadi.", 14, screen.muted, false));
+        screen.body.addView(screen.text(
+                income ? "Gunakan tanggal ketika pemasukan diterima." : "Gunakan tanggal ketika transaksi terjadi.",
+                14, screen.muted, false));
         screen.space(screen.body, 32);
 
         LinearLayout month = screen.horizontal();
@@ -529,21 +845,33 @@ public class FormActivity extends AppCompatActivity {
     private void updateLocationLabels() {
         String label = !location.label.isEmpty() ? location.label : getString(
                 location.hasPin() ? R.string.cash_map_pin_selected : R.string.cash_map_location_optional);
-        locationLabel.setText(label);
+        if (locationLabel != null) locationLabel.setText(label);
         if (detailsLocationLabel != null) detailsLocationLabel.setText(label);
     }
 
     private void fillExample() {
-        amount.amount(39000);
-        title.input.setText("Makan siang");
-        category = Transaction.CATEGORIES[0];
-        ((TextView) categoryButton.getChildAt(1)).setText(category);
-        store.input.setText("Toko Harmoni");
-        notes.input.setText("Roti dan susu");
-        amount.error(null);
-        title.error(null);
-        setCategoryError(false);
-        applyCategoryAutoRoute();
+        if (income) {
+            incomeAmount.amount(5_000_000L);
+            incomeTitle.input.setText("Gaji bulanan");
+            incomeCategory = Transaction.INCOME_CATEGORIES[0];
+            incomeSource.input.setText("PT Nusantara Digital");
+            incomeNotes.input.setText("Transfer gaji bulanan");
+            incomeAmount.error(null);
+            incomeTitle.error(null);
+            setIncomeCategoryError(false);
+            updateCategoryPickerUi();
+        } else {
+            amount.amount(39000);
+            title.input.setText("Makan siang");
+            expenseCategory = Transaction.CATEGORIES[0];
+            store.input.setText("Toko Harmoni");
+            notes.input.setText("Roti dan susu");
+            amount.error(null);
+            title.error(null);
+            setExpenseCategoryError(false);
+            updateCategoryPickerUi();
+            applyCategoryAutoRoute();
+        }
         if (example != null) example.setVisibility(View.GONE);
     }
 
@@ -572,8 +900,8 @@ public class FormActivity extends AppCompatActivity {
         receiptView.setMaxHeight(screen.dp(220));
         receiptView.setContentDescription("Foto struk");
         screen.body.addView(receiptView, screen.size(MATCH, WRAP));
-        detailsReceiptStatus = addReceiptStatus(screen);
-        showPhoto();
+        detailsReceiptStatus = addReceiptStatus(screen, screen.body);
+        showPhoto(receiptView);
         screen.space(screen.body, 12);
         LinearLayout locationRow = screen.row("Lokasi transaksi", "", R.drawable.ic_cash_map, this::editLocation);
         detailsLocationLabel = (TextView) ((LinearLayout) locationRow.getChildAt(1)).getChildAt(1);
@@ -620,11 +948,11 @@ public class FormActivity extends AppCompatActivity {
     }
 
     private void applyCategoryAutoRoute() {
-        if (id != -1 || manualWalletSelected) {
+        if (income || id != -1 || manualWalletSelected) {
             updateAutoRouteHints();
             return;
         }
-        Wallet matched = findWalletByCategory(category);
+        Wallet matched = findWalletByCategory(expenseCategory);
         if (matched != null) {
             selectedWalletId = matched.id;
             autoRoutedWallet = true;
@@ -637,7 +965,7 @@ public class FormActivity extends AppCompatActivity {
 
     private void updateAutoRouteHints() {
         Wallet active = findWallet(selectedWalletId);
-        String hintText = autoRoutedWallet && active != null
+        String hintText = !income && autoRoutedWallet && active != null
                 ? "Otomatis terhubung ke " + active.name
                 : "";
         applyAutoRouteHint(formAutoRouteHint, hintText);
@@ -695,6 +1023,12 @@ public class FormActivity extends AppCompatActivity {
 
     private void chooseReceiptPhoto() {
         DialogReceiptSourceBinding dialogBinding = DialogReceiptSourceBinding.inflate(getLayoutInflater());
+        if (income) {
+            dialogBinding.tvDialogTitle.setText("Bukti Transfer");
+            dialogBinding.tvDialogSubtitle.setText("Pilih foto bukti transfer atau tangkapan layar mutasi.");
+            dialogBinding.tvCameraDesc.setText("Ambil foto bukti transfer sekarang");
+            dialogBinding.tvGalleryDesc.setText("Pilih foto atau tangkapan layar dari galeri");
+        }
         BottomSheetDialog sheet = CashScreen.createBottomSheet(this, dialogBinding.getRoot());
         dialogBinding.optionCamera.setOnClickListener(v -> {
             sheet.dismiss();
@@ -708,40 +1042,62 @@ public class FormActivity extends AppCompatActivity {
         sheet.show();
     }
 
-    private void setCategoryError(boolean invalid) {
+    private void setExpenseCategoryError(boolean invalid) {
         categoryLabel.setTextColor(invalid ? CashScreen.ERROR : form.muted);
         categoryHelp.setTextColor(invalid ? CashScreen.ERROR : form.muted);
-        categoryHelp.setText(invalid ? "Pilih satu kategori" : "Pilih kategori transaksi");
+        categoryHelp.setText(invalid ? "Pilih satu kategori" : "Pilih kategori pengeluaran");
         categoryButton.setBackground(form.clickable(form.surface, 8,
                 invalid ? CashScreen.ERROR : CashScreen.FIELD_OUTLINE));
     }
 
-    private long validate() {
+    private void setIncomeCategoryError(boolean invalid) {
+        incomeCategoryLabel.setTextColor(invalid ? CashScreen.ERROR : form.muted);
+        incomeCategoryHelp.setTextColor(invalid ? CashScreen.ERROR : form.muted);
+        incomeCategoryHelp.setText(invalid ? "Pilih satu kategori pemasukan" : "Pilih kategori sumber pemasukan");
+        incomeCategoryButton.setBackground(form.clickable(form.surface, 8,
+                invalid ? CashScreen.ERROR : CashScreen.FIELD_OUTLINE));
+    }
+
+    private long validateExpense() {
+        long value = parsePositiveAmount(amount);
+        boolean titleMissing = title.value().isEmpty();
+        title.error(titleMissing ? "Masukkan judul transaksi" : null);
+        setExpenseCategoryError(expenseCategory.isEmpty());
+        return value > 0 && !titleMissing && !expenseCategory.isEmpty() ? value : 0;
+    }
+
+    private long validateIncome() {
+        long value = parsePositiveAmount(incomeAmount);
+        boolean titleMissing = incomeTitle.value().isEmpty();
+        incomeTitle.error(titleMissing ? "Masukkan judul pemasukan" : null);
+        setIncomeCategoryError(incomeCategory.isEmpty());
+        return value > 0 && !titleMissing && !incomeCategory.isEmpty() ? value : 0;
+    }
+
+    private long parsePositiveAmount(CashScreen.Field field) {
         long value = 0;
         String error = null;
-        String digits = CashScreen.digits(amount.value());
+        String digits = CashScreen.digits(field.value());
         try {
             if (!digits.isEmpty()) value = Long.parseLong(digits);
             if (value <= 0) error = getString(R.string.cash_amount_positive);
         } catch (NumberFormatException e) {
             error = "Angka tidak valid";
         }
-        amount.error(error);
-        boolean titleMissing = title.value().isEmpty();
-        title.error(titleMissing ? "Masukkan judul transaksi" : null);
-        setCategoryError(category.isEmpty());
-        return error == null && !titleMissing && !category.isEmpty() ? value : 0;
+        field.error(error);
+        return error == null ? value : 0;
     }
 
     private void save() {
         if (saving) return;
-        long value = validate();
+        long value = income ? validateIncome() : validateExpense();
         if (value == 0) {
-            showForm();
+            if (!"form".equals(page)) showForm();
             return;
         }
         Wallet wallet = findWallet(selectedWalletId);
         if (wallet == null && !wallets.isEmpty()) wallet = wallets.get(0);
+        String activeCategory = income ? incomeCategory : expenseCategory;
         Transaction t = new Transaction();
         t.id = id;
         t.userId = userId;
@@ -750,14 +1106,24 @@ public class FormActivity extends AppCompatActivity {
         t.date = storedDate.format(date.getTime());
         t.amount = value;
         t.income = income;
-        t.category = category.equals(Transaction.displayCategory(originalCategory)) ? originalCategory : category;
+        t.category = activeCategory.equals(Transaction.displayCategory(originalCategory))
+                ? originalCategory : activeCategory;
         t.method = wallet != null ? Wallet.legacyMethod(wallet.type) : "Cash";
-        t.title = title.value();
-        t.store = store.value();
-        t.notes = notes.value();
-        t.location = location.label;
-        t.latitude = location.latitude;
-        t.longitude = location.longitude;
+        if (income) {
+            t.title = incomeTitle.value();
+            t.store = incomeSource.value();
+            t.notes = incomeNotes.value();
+            t.location = id != -1 ? location.label : "";
+            t.latitude = id != -1 ? location.latitude : null;
+            t.longitude = id != -1 ? location.longitude : null;
+        } else {
+            t.title = title.value();
+            t.store = store.value();
+            t.notes = notes.value();
+            t.location = location.label;
+            t.latitude = location.latitude;
+            t.longitude = location.longitude;
+        }
         t.photoPath = photoPath;
 
         saving = true;
@@ -827,10 +1193,9 @@ public class FormActivity extends AppCompatActivity {
                 .hideSoftInputFromWindow(focus.getWindowToken(), 0);
     }
 
-
     private File newImageFile() throws IOException {
         File dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-        return File.createTempFile("struk_", ".jpg", dir);
+        return File.createTempFile(income ? "bukti_" : "struk_", ".jpg", dir);
     }
 
     private void openCamera() {
@@ -878,13 +1243,13 @@ public class FormActivity extends AppCompatActivity {
         updateReceiptStatus(total != null);
     }
 
-    private TextView addReceiptStatus(CashScreen screen) {
+    private TextView addReceiptStatus(CashScreen screen, LinearLayout target) {
         TextView status = screen.text("", 12, screen.muted, true);
         status.setPadding(0, screen.dp(4), 0, 0);
         status.setCompoundDrawablePadding(screen.dp(6));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setVisibility(View.GONE);
-        screen.body.addView(status, screen.size(MATCH, WRAP));
+        target.addView(status, screen.size(MATCH, WRAP));
         return status;
     }
 
@@ -950,14 +1315,19 @@ public class FormActivity extends AppCompatActivity {
         replacePhoto(file.getAbsolutePath());
         receiptTotal = 0;
         receiptScanFailed = false;
-        showPhoto();
-        scanReceipt(photoPath);
+        if (income) {
+            showPhoto(incomeProofView);
+            updateIncomeRemoveProofVisibility();
+        } else {
+            showPhoto(receiptView);
+            scanReceipt(photoPath);
+        }
     }
 
-    private void showPhoto() {
-        if (receiptView == null) return;
+    private void showPhoto(ImageView target) {
+        if (target == null) return;
         if (photoPath == null || !new File(photoPath).exists()) {
-            receiptView.setVisibility(View.GONE);
+            target.setVisibility(View.GONE);
             return;
         }
         BitmapFactory.Options o = new BitmapFactory.Options();
@@ -970,7 +1340,7 @@ public class FormActivity extends AppCompatActivity {
         o.inSampleSize = sample;
         Bitmap bmp = BitmapFactory.decodeFile(photoPath, o);
         if (bmp == null) {
-            receiptView.setVisibility(View.GONE);
+            target.setVisibility(View.GONE);
             return;
         }
 
@@ -988,7 +1358,7 @@ public class FormActivity extends AppCompatActivity {
         } catch (IOException ignored) {
         }
 
-        receiptView.setImageBitmap(bmp);
-        receiptView.setVisibility(View.VISIBLE);
+        target.setImageBitmap(bmp);
+        target.setVisibility(View.VISIBLE);
     }
 }
